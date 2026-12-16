@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marvel Universe Database & Watchlist</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23B5121B'/><text x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Arial' font-weight='900'>M</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080808;--panel:#171717;--deep:#0e0e0e;--glass:rgba(8,8,8,.85);--line:rgba(255,255,255,.08);--red:#B5121B;--red2:color-mix(in srgb,var(--red) 80%,#fff);--glow:color-mix(in srgb,var(--red) 55%,transparent);--txt:#f2f2f2;--mut:#9a9a9a;--gold:#e8b44a;--display:'Bebas Neue','Impact',sans-serif;--body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+[data-theme=light]{--bg:#f3f1ee;--panel:#fff;--deep:#ebe8e4;--glass:rgba(243,241,238,.9);--line:rgba(0,0,0,.12);--txt:#151515;--mut:#666}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:var(--body);line-height:1.5;min-height:100vh;background-image:radial-gradient(900px 500px at 85% -5%,color-mix(in srgb,var(--red) 22%,transparent),transparent 60%);background-attachment:fixed}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.app{display:flex;min-height:100vh}
+.side{width:250px;flex:none;position:sticky;top:0;height:100vh;overflow:auto;background:var(--glass);backdrop-filter:blur(14px);border-right:1px solid var(--line);padding:18px 12px;z-index:50;transition:transform .3s}
+.side .logo{padding:4px 10px 18px}
+.logo{display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:24px;letter-spacing:2px}
+.logo b{background:var(--red);padding:0 9px;border-radius:3px;font-weight:400}
+.side a{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:10px;color:var(--mut);font-size:13.5px;font-weight:600;cursor:pointer;margin-bottom:2px;transition:.2s}
+.side a:hover{color:var(--txt);background:rgba(128,128,128,.12)}
+.side a.on{background:linear-gradient(90deg,var(--red),color-mix(in srgb,var(--red) 30%,transparent));color:#fff}
+.side a span{width:20px;text-align:center}
+.main{flex:1;min-width:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.mtop{display:none;position:sticky;top:0;z-index:40;background:var(--glass);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);height:56px;align-items:center;justify-content:space-between;padding:0 14px}
+.scrim{display:none}
+.hero{padding:44px 0 24px}
+.eyebrow{color:var(--red2);font-weight:700;letter-spacing:.22em;font-size:12px;text-transform:uppercase}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,7vw,88px);line-height:.95;margin:10px 0 24px;letter-spacing:1px}
+h1 span{background:linear-gradient(90deg,var(--txt),var(--red2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.page{padding:34px 0 70px}
+.ph{font-family:var(--display);font-weight:400;font-size:clamp(36px,5vw,58px);letter-spacing:1px;line-height:1}
+.sub{color:var(--mut);font-size:14px;margin:6px 0 18px;max-width:760px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:linear-gradient(160deg,rgba(128,128,128,.12),rgba(128,128,128,.03));border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.stat small{color:var(--mut);font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.stat div{font-family:var(--display);font-size:40px;line-height:1.1}
+.bar{margin-top:14px;height:14px;border-radius:99px;background:var(--deep);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--red) 55%,#000),var(--red),var(--red2));box-shadow:0 0 22px var(--glow);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.bar.s{height:8px;margin-top:8px}
+.barlab{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:8px}
+.panels{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin:24px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.panel h3{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);margin-bottom:14px}
+.panel p{font-size:14px;color:var(--mut);margin-bottom:8px}.panel p b{color:var(--txt)}
+.cont{display:flex;gap:18px;align-items:center}.cont .pw{width:110px;flex:none}
+.cont h2{font-family:var(--display);font-weight:400;font-size:30px;line-height:1.05}.cont p{margin:6px 0 12px}
+.btn{background:var(--red);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;font-size:13px;transition:.2s;box-shadow:0 8px 24px var(--glow)}
+.btn:hover{background:var(--red2);transform:translateY(-1px)}
+.btn.alt{background:rgba(128,128,128,.18);color:var(--txt);box-shadow:none}.btn.alt:hover{background:rgba(128,128,128,.3)}
+.btn.sm{padding:6px 10px;font-size:12px}
+.recent{display:flex;gap:10px}.recent .pw{width:calc(25% - 8px);cursor:pointer}
+.empty{color:var(--mut);font-size:13px}
+.count{display:flex;gap:10px;margin-bottom:8px}.count div{flex:1;text-align:center;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:8px 0}
+.count b{font-family:var(--display);font-weight:400;font-size:32px;display:block;line-height:1}.count small{font-size:10px;color:var(--mut);letter-spacing:.15em}
+input[type=search],input[type=text],select,textarea{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 14px;font:inherit;font-size:14px;outline:none;transition:.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--red)}
+.tool{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:blur(12px);padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:6px}
+.tool .in{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tool input[type=search]{flex:1;min-width:160px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:13px;font-weight:600;color:var(--mut);transition:.2s}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.sec{margin-top:34px}
+.sec h2{display:flex;align-items:baseline;gap:14px;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:1px}
+.sec h2 em{font-style:normal;font-family:var(--body);font-size:12px;color:var(--mut);letter-spacing:.1em}
+.sec h2::before{content:"";width:5px;height:26px;background:var(--red);border-radius:3px;align-self:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:18px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .3s,box-shadow .3s,border-color .3s;animation:up .5s both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.card:hover{transform:translateY(-6px);box-shadow:0 24px 50px rgba(0,0,0,.4),0 0 0 1px var(--glow)}
+.card.done{border-color:var(--glow)}
+.pw{position:relative;aspect-ratio:2/3;background:var(--deep);overflow:hidden;border-radius:10px}
+.card .pw{border-radius:0;cursor:pointer}
+.pw img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .5s,transform .5s}
+.card:not(.done) .pw img,.tile:not(.done) .pw img{filter:saturate(.55) brightness(.85)}.card:hover .pw img{transform:scale(1.05)}
+.fb{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;background:linear-gradient(160deg,color-mix(in srgb,var(--red) 30%,#0a0a0a),#101010 70%);color:#f2f2f2}
+.fb::before{content:"M";position:absolute;top:8px;right:12px;font-family:var(--display);font-size:70px;color:rgba(255,255,255,.12);line-height:1}
+.fb b{font-family:var(--display);font-weight:400;font-size:21px;line-height:1.05}.fb small{opacity:.7;font-size:12px}
+.num{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.75);color:#fff;font-family:var(--display);padding:2px 10px;border-radius:6px;font-size:17px;z-index:2}
+.badge{position:absolute;top:10px;right:10px;z-index:2;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.8,.5,1);box-shadow:0 0 18px var(--red)}
+.done .badge{transform:scale(1)}
+.favb{position:absolute;bottom:8px;right:8px;z-index:2;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:16px;transition:.2s}
+.favb.on{color:#ff4b5c}.favb:hover{transform:scale(1.15)}
+.cb{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cb h4{font-size:15px;line-height:1.25}
+.meta{display:flex;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--mut);align-items:center}
+.tag{border:1px solid var(--line);padding:1px 8px;border-radius:99px}.tag.tv{color:var(--red2);border-color:var(--glow)}
+.cb p{font-size:12.5px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rate{color:var(--gold);font-size:12px;font-weight:700}
+.acts{display:flex;gap:6px;margin-top:auto;padding-top:8px}.acts .btn{flex:1;padding:9px 6px;font-size:12px}
+.done .acts .w{background:var(--deep);box-shadow:inset 0 0 0 1px var(--red);color:var(--red2)}
+.tile{width:112px;flex:none;cursor:pointer}
+.tile .pw{border-radius:8px;transition:transform .25s}.tile:hover .pw{transform:translateY(-4px)}
+.tile.done .pw{box-shadow:0 0 0 2px var(--red)}
+.tile small{display:block;font-size:11px;line-height:1.25;margin-top:5px;color:var(--mut)}
+.tile.lg{width:150px}
+.rowt{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 14px}
+.lane{display:flex;gap:14px;align-items:stretch;margin-top:12px}
+.lane>h4{width:150px;flex:none;font-size:12px;letter-spacing:.06em;border-left:4px solid var(--lc,var(--red));padding-left:10px;display:flex;align-items:center;position:sticky;left:0}
+.lane>h4 small{display:block;color:var(--mut);font-weight:400;font-size:11px}
+.lrow{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px;flex:1;min-width:0;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.orow{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px;transition:.2s}
+.orow:hover{border-color:var(--glow)}.orow.done{border-color:var(--glow)}
+.orow .pw{width:44px;flex:none;border-radius:6px;cursor:pointer}.orow .n{font-family:var(--display);font-size:24px;width:34px;text-align:center;color:var(--mut)}
+.orow .t{flex:1;min-width:0;cursor:pointer}.orow .t b{display:block;font-size:14px}.orow .t small{color:var(--mut);font-size:12px}
+.gh{margin:22px 0 4px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--red2);font-weight:700}
+.chk{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;color:transparent;flex:none;transition:.2s}
+.chk.on{background:var(--red);border-color:var(--red);color:#fff}
+.ib{width:30px;height:30px;border-radius:8px;background:rgba(128,128,128,.15);font-size:13px}.ib:hover{background:rgba(128,128,128,.3)}
+.final{margin-top:34px;border-radius:22px;border:1px solid var(--line);padding:42px 24px;text-align:center;background:linear-gradient(160deg,var(--panel),var(--deep));transition:.8s}
+.final .lk{font-size:42px;filter:grayscale(1);opacity:.6}
+.final h2{font-family:var(--display);font-weight:400;font-size:clamp(38px,7vw,80px);letter-spacing:3px;color:var(--mut);transition:.8s}
+.final p{color:var(--mut);max-width:520px;margin:6px auto 0;font-size:14px}
+.final.open{border-color:var(--red);background:radial-gradient(600px 300px at 50% 0,var(--glow),transparent),linear-gradient(160deg,#2a0508,#0a0a0a);box-shadow:0 0 80px var(--glow)}
+.final.open h2{color:#fff;text-shadow:0 0 40px var(--red2)}.final.open p{color:#ddd}.final.open .lk{filter:none;opacity:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.mo{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:20px;max-width:820px;width:100%;max-height:92vh;overflow:auto;position:relative;animation:up .35s}
+.modal .bd{height:150px;background-size:cover;background-position:center 20%;-webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent)}
+.mg{display:grid;grid-template-columns:220px 1fr;gap:24px;padding:24px}
+.mg.nb{padding-top:24px}.bd+.mg{margin-top:-90px}
+.modal h2{font-family:var(--display);font-weight:400;font-size:38px;line-height:1}
+.x{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:20px;z-index:3}
+.lab{font-size:11px;letter-spacing:.15em;color:var(--mut);text-transform:uppercase;margin:16px 0 6px;font-weight:600}
+.facts{font-size:13px;color:var(--mut)}.facts b{color:var(--txt);font-weight:600}.facts div{margin-bottom:3px}
+.stars{display:flex;gap:4px;flex-wrap:wrap}.stars button{width:34px;height:34px;border-radius:8px;background:var(--deep);border:1px solid var(--line);font-weight:700;font-size:13px}
+.stars button.on{background:var(--gold);color:#111;border-color:var(--gold)}
+textarea{width:100%;min-height:90px;resize:vertical}
+.ssn{border:1px solid var(--line);border-radius:12px;margin-top:8px;overflow:hidden}
+.ssn>div{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--deep)}.ssn>div b{flex:1;font-size:13px}
+.ep{display:flex;gap:10px;align-items:center;padding:7px 12px;font-size:13px;border-top:1px solid var(--line);cursor:pointer}.ep:hover{background:rgba(128,128,128,.08)}.ep small{color:var(--mut);margin-left:auto}
+.bars{display:flex;gap:8px;align-items:flex-end;height:150px;margin-top:10px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mut)}
+.bars i{width:100%;background:linear-gradient(var(--red2),var(--red));border-radius:5px 5px 0 0;min-height:2px;transition:height .8s}
+.prow{display:grid;grid-template-columns:90px 1fr 46px;gap:10px;align-items:center;font-size:13px;margin-top:10px}.prow .bar{margin:0}
+.sw{display:flex;gap:10px;flex-wrap:wrap}.sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}.sw button.on{border-color:var(--txt)}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;margin-top:16px}
+.celeb{position:fixed;inset:0;z-index:95;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle,var(--glow),transparent 60%);animation:fade 4s reverse forwards}
+.celeb i{position:absolute;width:10px;height:10px;border-radius:2px;animation:burst 1.8s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(540deg) scale(.2);opacity:0}}
+.celeb h2{font-family:var(--display);font-weight:400;font-size:clamp(44px,10vw,120px);color:#fff;text-shadow:0 0 40px var(--red2);animation:up .8s}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#222;color:#fff;border:1px solid var(--red);padding:10px 18px;border-radius:10px;font-size:13px;z-index:99;animation:up .3s}
+.banner{background:color-mix(in srgb,var(--red) 18%,var(--panel));border:1px solid var(--glow);border-radius:12px;padding:12px 16px;font-size:13px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.banner span{flex:1;min-width:200px}
+.im{position:relative;overflow:hidden;background:var(--deep)}
+.pw>.im{position:absolute;inset:0}
+.im img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s,filter .5s,transform .5s}
+.im img.ld{opacity:1}
+.im.sh{background:linear-gradient(100deg,var(--deep) 30%,rgba(128,128,128,.22) 50%,var(--deep) 70%) 0 0/200% 100%;animation:shim 1.3s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}
+.hero2{position:relative;min-height:300px;display:flex;align-items:flex-end;background:linear-gradient(135deg,color-mix(in srgb,var(--red) 35%,#0a0a0a),#0a0a0a);border-radius:20px 20px 0 0;overflow:hidden}
+.hero2 .hbg{position:absolute;inset:0}.hero2 .hbg .fb{display:none}
+.hero2::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--panel) 0,rgba(8,8,8,.6) 45%,rgba(8,8,8,.25)),linear-gradient(90deg,rgba(8,8,8,.75),transparent 75%)}
+.hero2 .hin{position:relative;z-index:2;padding:90px 24px 20px;max-width:680px;color:#fff}.hero2 h2{color:#fff}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px}.gal.w{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.gal .im{border-radius:8px;cursor:zoom-in;transition:transform .2s}.gal .im:hover{transform:scale(1.04)}.gal .cap{display:block;font-size:11px;color:var(--mut);margin-top:4px}
+.lb{position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.94);display:grid;place-items:center;padding:20px}
+.lb img{max-width:100%;max-height:86vh;object-fit:contain;border-radius:6px}
+.lb button{position:absolute;color:#fff;background:rgba(255,255,255,.14);width:44px;height:44px;border-radius:50%;font-size:22px}
+.lb .cnt{position:absolute;bottom:16px;color:#bbb;font-size:13px}
+.ep .im{width:84px;flex:none;border-radius:6px;margin-left:auto;order:5}.ep .fb{padding:4px}.ep .fb::before{display:none}
+@media(max-width:960px){.side{position:fixed;left:0;top:0;transform:translateX(-100%)}.side.open{transform:none;box-shadow:0 0 60px #000}.mtop{display:flex}.scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:45}.panels,.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.mg{grid-template-columns:1fr}.mg .pw{max-width:180px}.lane{flex-direction:column;gap:2px}.lane>h4{width:auto;position:static}}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}.wrap{padding:0 14px}.cont .pw{width:84px}.cb p{-webkit-line-clamp:2}.acts{flex-direction:column}.hero{padding-top:26px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.account-fab{position:fixed;right:22px;top:18px;z-index:60;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 13px;color:var(--txt);font-size:12px;box-shadow:0 6px 24px #0005}
+.auth-backdrop{position:fixed;inset:0;background:#000b;z-index:100;display:grid;place-items:center;padding:18px}
+.auth-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 25px 80px #0009}
+.auth-card h2{margin:0 0 8px;font-family:var(--display);letter-spacing:1px}.auth-card p{color:var(--muted);font-size:13px;line-height:1.5}
+.auth-card label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}.auth-card input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--txt)}
+.auth-actions{display:flex;gap:8px;margin-top:18px}.auth-actions>*{flex:1}.auth-error{color:#ff7777!important;min-height:18px}
+@media(max-width:960px){.account-fab{top:66px;right:12px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useMemo, useContext, createContext } = React;
+const S = createContext();
+const API = "https://api.themoviedb.org/3", IMG = "https://image.tmdb.org/t/p/";
+const ls = {
+  get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+
+/* ============ CATALOGUE: key|title|year|type|universe|phase(s)|story order|franchise(s)|lane|seasons ============
+   Only identifying/curation data lives here. Runtime, cast, director, synopsis, dates and ratings come from TMDB. */
+const RAW = `ironman|Iron Man|2008|m|MCU|1|3|Iron Man
+hulk|The Incredible Hulk|2008|m|MCU|1|5|Hulk
+im2|Iron Man 2|2010|m|MCU|1|4|Iron Man
+thor|Thor|2011|m|MCU|1|6|Thor
+cap1|Captain America: The First Avenger|2011|m|MCU|1|1|Captain America
+avengers|The Avengers|2012|m|MCU|1|7|Avengers
+im3|Iron Man 3|2013|m|MCU|2|9|Iron Man
+thor2|Thor: The Dark World|2013|m|MCU|2|8|Thor
+cws|Captain America: The Winter Soldier|2014|m|MCU|2|10|Captain America
+gotg|Guardians of the Galaxy|2014|m|MCU|2|11|Guardians
+aou|Avengers: Age of Ultron|2015|m|MCU|2|13|Avengers
+antman|Ant-Man|2015|m|MCU|2|14|Ant-Man
+cw|Captain America: Civil War|2016|m|MCU|3|15|Captain America
+ds|Doctor Strange|2016|m|MCU|3|19|Doctor Strange
+gotg2|Guardians of the Galaxy Vol. 2|2017|m|MCU|3|12|Guardians
+hc|Spider-Man: Homecoming|2017|m|MCU|3|18|Spider-Man
+rag|Thor: Ragnarok|2017|m|MCU|3|20|Thor
+bp|Black Panther|2018|m|MCU|3|17|Black Panther
+am2|Ant-Man and the Wasp|2018|m|MCU|3|21|Ant-Man
+iw|Avengers: Infinity War|2018|m|MCU|3|22|Avengers
+cm|Captain Marvel|2019|m|MCU|3|2|Captain Marvel
+eg|Avengers: Endgame|2019|m|MCU|3|23|Avengers
+ffh|Spider-Man: Far From Home|2019|m|MCU|3|30|Spider-Man
+bw|Black Widow|2021|m|MCU|4|16|Black Widow
+sc|Shang-Chi and the Legend of the Ten Rings|2021|m|MCU|4|28|Shang-Chi
+eternals|Eternals|2021|m|MCU|4|29|Eternals
+nwh|Spider-Man: No Way Home|2021|m|MCU|4|31|Spider-Man
+mom|Doctor Strange in the Multiverse of Madness|2022|m|MCU|4|32|Doctor Strange
+tlt|Thor: Love and Thunder|2022|m|MCU|4|36|Thor
+wf|Black Panther: Wakanda Forever|2022|m|MCU|4|38|Black Panther
+qm|Ant-Man and the Wasp: Quantumania|2023|m|MCU|5|39|Ant-Man
+gotg3|Guardians of the Galaxy Vol. 3|2023|m|MCU|5|40|Guardians
+marvels|The Marvels|2023|m|MCU|5|43|Captain Marvel
+dpw|Deadpool & Wolverine|2024|m|MCU|5|46|Deadpool,X-Men|a
+bnw|Captain America: Brave New World|2025|m|MCU|5|47|Captain America
+tb|Thunderbolts*|2025|m|MCU|5|48|Thunderbolts
+ff4|The Fantastic Four: First Steps|2025|m|MCU|6|51|Fantastic Four|a
+loki|Loki|2021|t|MCU|4,5|24,42|Loki|a|2
+whatif|What If...?|2021|t|MCU|4,5|25,25.5|What If...?|a|3
+wanda|WandaVision|2021|t|MCU|4|26|WandaVision||1
+falcon|The Falcon and the Winter Soldier|2021|t|MCU|4|27|Captain America||1
+hawkeye|Hawkeye|2021|t|MCU|4|33|Hawkeye||1
+moon|Moon Knight|2022|t|MCU|4|34|Moon Knight||1
+msm|Ms. Marvel|2022|t|MCU|4|35|Ms. Marvel||1
+shehulk|She-Hulk: Attorney at Law|2022|t|MCU|4|37|She-Hulk||1
+si|Secret Invasion|2023|t|MCU|5|41|Secret Invasion||1
+echo|Echo|2024|t|MCU|5|44|Echo||1
+agatha|Agatha All Along|2024|t|MCU|5|45|WandaVision||1
+bornagain|Daredevil: Born Again|2025|t|MCU|5|49|Daredevil||2
+ironheart|Ironheart|2025|t|MCU|5|50|Ironheart||1
+carter|Agent Carter|2015|t|MTV||0.5|Agent Carter||2
+aos|Agents of S.H.I.E.L.D.|2013|t|MTV||7.5|Agents of S.H.I.E.L.D.||7
+dd|Daredevil|2015|t|MTV||7.6|Daredevil||3
+jj|Jessica Jones|2015|t|MTV||7.7|Jessica Jones||3
+lc|Luke Cage|2016|t|MTV||7.8|Luke Cage||2
+ironfist|Iron Fist|2017|t|MTV||7.9|Iron Fist||2
+defend|The Defenders|2017|t|MTV||8.05|The Defenders||1
+pun|The Punisher|2017|t|MTV||8.1|The Punisher||2
+xmen|X-Men|2000|m|XMEN||6|X-Men
+x2|X2: X-Men United|2003|m|XMEN||7|X-Men
+xlast|X-Men: The Last Stand|2006|m|XMEN||8|X-Men
+wolvorig|X-Men Origins: Wolverine|2009|m|XMEN||1|X-Men
+xfc|X-Men: First Class|2011|m|XMEN||2|X-Men
+wolverine|The Wolverine|2013|m|XMEN||9|X-Men
+dofp|X-Men: Days of Future Past|2014|m|XMEN||5|X-Men
+dp16|Deadpool|2016|m|XMEN||10|Deadpool,X-Men
+xapoc|X-Men: Apocalypse|2016|m|XMEN||3|X-Men
+logan|Logan|2017|m|XMEN||13|X-Men
+dp2|Deadpool 2|2018|m|XMEN||12|Deadpool,X-Men
+dphx|Dark Phoenix|2019|m|XMEN||4|X-Men
+newm|The New Mutants|2020|m|XMEN||11|X-Men
+sm1|Spider-Man|2002|m|RAIMI||1|Spider-Man
+sm2|Spider-Man 2|2004|m|RAIMI||2|Spider-Man
+sm3|Spider-Man 3|2007|m|RAIMI||3|Spider-Man
+tasm|The Amazing Spider-Man|2012|m|WEBB||1|Spider-Man
+tasm2|The Amazing Spider-Man 2|2014|m|WEBB||2|Spider-Man
+venom|Venom|2018|m|SSU||1|Venom
+venom2|Venom: Let There Be Carnage|2021|m|SSU||2|Venom
+morbius|Morbius|2022|m|SSU||3|Morbius
+mw|Madame Web|2024|m|SSU||4|Madame Web
+kraven|Kraven the Hunter|2024|m|SSU||5|Kraven
+venom3|Venom: The Last Dance|2024|m|SSU||6|Venom
+itsv|Spider-Man: Into the Spider-Verse|2018|m|SV||1|Spider-Man
+atsv|Spider-Man: Across the Spider-Verse|2023|m|SV||2|Spider-Man
+ff05|Fantastic Four|2005|m|FF05||1|Fantastic Four
+ff07|Fantastic Four: Rise of the Silver Surfer|2007|m|FF05||2|Fantastic Four
+ff15|Fantastic Four|2015|m|FF15||1|Fantastic Four
+blade|Blade|1998|m|OTHER||1|Blade
+blade2|Blade II|2002|m|OTHER||2|Blade
+bladet|Blade: Trinity|2004|m|OTHER||3|Blade
+dd03|Daredevil|2003|m|OTHER||4|Daredevil
+elektra|Elektra|2005|m|OTHER||5|Daredevil
+hulk03|Hulk|2003|m|OTHER||6|Hulk
+pun04|The Punisher|2004|m|OTHER||7|The Punisher
+pwz|Punisher: War Zone|2008|m|OTHER||8|The Punisher
+gr|Ghost Rider|2007|m|OTHER||9|Ghost Rider
+gr2|Ghost Rider: Spirit of Vengeance|2012|m|OTHER||10|Ghost Rider`;
+const ITEMS = RAW.split("\n").map((l,i)=>{const [k,title,year,ty,uni,ph,c,fr,lane,s]=l.split("|");
+  return {k,title,year:+year,tv:ty==="t",uni,ph:ph?ph.split(",").map(Number):[],c:c.split(",").map(Number),fr:fr.split(","),lane:lane||"",s:+s||0,i}});
+const IT = Object.fromEntries(ITEMS.map(x=>[x.k,x]));
+if(Object.keys(IT).length!==ITEMS.length) console.error("Duplicate catalogue keys");
+const UL={MCU:"Marvel Cinematic Universe",MTV:"Marvel Television (Netflix & ABC)",XMEN:"Fox X-Men Universe",RAIMI:"Sam Raimi Spider-Man",WEBB:"The Amazing Spider-Man",SSU:"Sony's Spider-Man Universe",SV:"Spider-Verse (animated)",FF05:"Fantastic Four (2005–07)",FF15:"Fantastic Four (2015)",OTHER:"Other Marvel adaptations"};
+const UR=Object.keys(UL);
+const MULTI=new Set(["loki","whatif","nwh","mom","dpw","ff4","qm","itsv","atsv"]);
+const unitsOf=(it,meta)=>{
+  if(!it.tv) return [{k:it.k,it,n:0,title:it.title,ph:it.ph[0]||0,c:it.c[0]}];
+  const n=(meta[it.k]&&meta[it.k].seasons&&meta[it.k].seasons.length)||it.s;
+  return Array.from({length:n},(_,j)=>({k:it.k+":"+(j+1),it,n:j+1,title:n>1?`${it.title} – Season ${j+1}`:it.title,ph:it.ph.length?it.ph[Math.min(j,it.ph.length-1)]:0,c:it.c[j]!==undefined?it.c[j]:it.c[it.c.length-1]+j*.01}));
+};
+
+/* ---- the original custom Doomsday order (unchanged) ---- */
+const CATS=["Before the Main MCU Story","Main MCU Story","Multiverse Saga","Preparing for Avengers: Doomsday"];
+const J=["cap1","xmen","x2","ff4","avengers","iw","eg","loki:1","loki:2","nwh","mom","dpw","sc","wf","bnw","tb"];
+const JCAT=k=>{const i=J.indexOf(k);return i<4?0:i<7?1:i<12?2:3};
+const OLD={1:"cap1",2:"xmen",3:"x2",4:"ff4",5:"avengers",6:"iw",7:"eg",8:"loki:1",9:"loki:2",10:"nwh",11:"mom",12:"dpw",13:"sc",14:"wf",15:"bnw",16:"tb"};
+const DOOM=new Date("2026-12-18T00:00:00"); // US release date
+
+const PHASE_TXT={1:"The Avengers assemble: from Iron Man (2008) to The Avengers (2012).",2:"Fallout from New York and a widening cosmos, from Iron Man 3 to Ant-Man.",3:"From Civil War to the Infinity War / Endgame finale, closing the Infinity Saga with Spider-Man: Far From Home.",4:"The multiverse opens: Disney+ series arrive and a new generation of heroes debuts.",5:"Kang's multiverse threat, new teams, and the road to Thunderbolts*.",6:"Begins with The Fantastic Four: First Steps and builds toward Avengers: Doomsday and Avengers: Secret Wars."};
+
+const CH=[
+ {k:"iron",name:"Tony Stark / Iron Man",actor:"Robert Downey Jr.",first:"ironman",uni:"MCU",bio:"A genius billionaire inventor who builds a powered armor suit, becomes a founding Avenger and makes the final sacrifice in Avengers: Endgame.",pow:"Powered armor, genius-level intellect, engineering",rel:"Pepper Potts (wife), Peter Parker (protégé), Steve Rogers (ally)",app:["ironman","im2","avengers","im3","aou","cw","hc","iw","eg"]},
+ {k:"cap",name:"Steve Rogers / Captain America",actor:"Chris Evans",first:"cap1",uni:"MCU",bio:"A WWII super-soldier frozen in ice and revived in the modern day. He leads the Avengers and later passes the shield to Sam Wilson.",pow:"Enhanced strength, speed and endurance; tactician; vibranium shield",rel:"Bucky Barnes (best friend), Peggy Carter (love), Sam Wilson (successor)",app:["cap1","avengers","cws","aou","cw","iw","eg"]},
+ {k:"thor",name:"Thor Odinson",actor:"Chris Hemsworth",first:"thor",uni:"MCU",bio:"The Asgardian god of thunder, an Avenger and later king of New Asgard.",pow:"Superhuman strength, lightning, flight, godlike durability",rel:"Loki (adoptive brother), Odin (father), Jane Foster",app:["thor","avengers","thor2","aou","rag","iw","eg","tlt"]},
+ {k:"hulk",name:"Bruce Banner / Hulk",actor:"Mark Ruffalo",first:"hulk",uni:"MCU",bio:"A scientist whose gamma exposure transforms him into the Hulk. (Edward Norton played Banner in The Incredible Hulk, 2008; Mark Ruffalo took over from The Avengers.)",pow:"Immense strength, regeneration, scientific genius",rel:"Natasha Romanoff, Tony Stark, Betty Ross",app:["hulk","avengers","aou","rag","iw","eg","shehulk"]},
+ {k:"strange",name:"Stephen Strange / Doctor Strange",actor:"Benedict Cumberbatch",first:"ds",uni:"MCU",bio:"A brilliant surgeon turned Sorcerer Supreme who defends reality from mystical and multiversal threats.",pow:"Mystic arts, time manipulation, dimensional travel",rel:"Wong, Christine Palmer, Wanda Maximoff, Peter Parker",app:["ds","iw","eg","nwh","mom","whatif"]},
+ {k:"spidey",name:"Peter Parker / Spider-Man",actor:"Tom Holland",first:"cw",uni:"MCU (also Raimi and Webb universes)",bio:"A teenager from Queens bitten by a radioactive spider. Played by Tobey Maguire (Raimi films), Andrew Garfield (Amazing Spider-Man) and Tom Holland (MCU).",pow:"Wall-crawling, spider-sense, super strength and agility",rel:"Aunt May, MJ, Ned, Tony Stark",app:["cw","hc","iw","eg","ffh","nwh","sm1","sm2","sm3","tasm","tasm2"]},
+ {k:"loki",name:"Loki",actor:"Tom Hiddleston",first:"thor",uni:"MCU",bio:"Thor's adoptive brother and the god of mischief, whose variants take center stage in the Loki series.",pow:"Magic, illusions, shapeshifting, master manipulator",rel:"Thor, Odin, Sylvie, Mobius",app:["thor","avengers","thor2","rag","iw","loki","whatif"]},
+ {k:"wanda",name:"Wanda Maximoff / Scarlet Witch",actor:"Elizabeth Olsen",first:"cws",uni:"MCU",bio:"A powerful Sokovian woman who becomes an Avenger; first seen in a Captain America: The Winter Soldier post-credits scene.",pow:"Chaos magic, telekinesis, reality manipulation",rel:"Vision, Pietro Maximoff, Billy and Tommy",app:["cws","aou","cw","iw","eg","wanda","mom"]},
+ {k:"thanos",name:"Thanos",actor:"Josh Brolin",first:"avengers",uni:"MCU",bio:"The Mad Titan who collects the Infinity Stones to wipe out half of all life; first seen in The Avengers' mid-credits scene.",pow:"Superhuman strength and durability, Infinity Gauntlet",rel:"Gamora, Nebula, the Black Order",app:["avengers","gotg","aou","iw","eg"]},
+ {k:"kang",name:"Kang / He Who Remains",actor:"Jonathan Majors",first:"loki",uni:"MCU (multiverse)",bio:"A multiversal conqueror whose variants threaten the timeline. The role was written out after Jonathan Majors' dismissal by Marvel in 2023.",pow:"Advanced technology, time and multiverse travel",rel:"Variants of himself, the TVA",app:["loki","qm"]},
+ {k:"doom",alt:1,name:"Victor von Doom / Doctor Doom",actor:"Robert Downey Jr.",first:"ff05",uni:"MCU (upcoming) and earlier Fantastic Four films",bio:"Latverian ruler and Fantastic Four nemesis. Robert Downey Jr. was announced at San Diego Comic-Con 2024 as Doom in Avengers: Doomsday. Earlier film versions: Julian McMahon (2005–07), Toby Kebbell (2015); “first” here means first film.",pow:"Genius-level science, sorcery, armored combat",rel:"Reed Richards (rival), Sue Storm, Latveria",app:["ff05","ff07","ff15"]},
+ {k:"dp",name:"Wade Wilson / Deadpool",actor:"Ryan Reynolds",first:"wolvorig",uni:"Fox X-Men → MCU",bio:"A mercenary with a healing factor and a fourth-wall-breaking sense of humor; joins the MCU in Deadpool & Wolverine.",pow:"Regeneration, master swordsman and marksman",rel:"Vanessa, Wolverine, Colossus",app:["wolvorig","dp16","dp2","dpw"]},
+ {k:"wolv",name:"Logan / Wolverine",actor:"Hugh Jackman",first:"xmen",uni:"Fox X-Men → MCU",bio:"A mutant with claws and a healing factor, the heart of the Fox X-Men films.",pow:"Adamantium claws, healing factor, heightened senses",rel:"Professor X, Jean Grey, Laura",app:["xmen","x2","xlast","wolvorig","wolverine","dofp","logan","dpw"]},
+ {k:"f4",team:[["Reed Richards","Pedro Pascal"],["Sue Storm","Vanessa Kirby"],["Johnny Storm","Joseph Quinn"],["Ben Grimm","Ebon Moss-Bachrach"]],name:"The Fantastic Four",actor:"Pedro Pascal",first:"ff4",uni:"MCU (Earth-828) and earlier film versions",bio:"Reed Richards, Sue Storm, Johnny Storm and Ben Grimm, Marvel's first family. Photo shows Pedro Pascal (Reed Richards) from The Fantastic Four: First Steps.",pow:"Elasticity, invisibility and force fields, flame, super-strength",rel:"Galactus, Doctor Doom, the Silver Surfer",app:["ff4","ff05","ff07","ff15"]},
+];
+
+/* ============ HOOKS ============ */
+function useMeta(key){
+  const [meta,setMeta]=useState(()=>ls.get("mcu_meta_v2",{}));
+  const [st,setSt]=useState({busy:false,err:"",done:0,total:0});
+  const [tick,setTick]=useState(0);
+  useEffect(()=>ls.set("mcu_meta_v2",meta),[meta]);
+  useEffect(()=>{
+    if(!key) return; const todo=ITEMS.filter(it=>!meta[it.k]); if(!todo.length) return;
+    let dead=false,i=0,done=0; setSt({busy:true,err:"",done:0,total:todo.length});
+    const api=(path,qs)=>fetch(`${API}${path}?api_key=${encodeURIComponent(key)}${qs||""}`).then(r=>{if(!r.ok)throw new Error(r.status===401?"Invalid TMDB API key":"TMDB request failed ("+r.status+")");return r.json()});
+    const one=async it=>{
+      const kind=it.tv?"tv":"movie";
+      const sr=await api("/search/"+kind,`&query=${encodeURIComponent(it.title.replace("*",""))}&${it.tv?"first_air_date_year":"year"}=${it.year}`);
+      const nz=x=>(x||"").toLowerCase().replace(/[^a-z0-9]/g,""),rs=sr.results||[],tt=nz(it.title.replace("*",""));
+      const h=rs.find(r=>nz(r.title||r.name)===tt&&r.poster_path)||rs.find(r=>r.poster_path)||rs[0]; if(!h) return {miss:true};
+      const d=await api(`/${kind}/${h.id}`,"&append_to_response=credits"), cr=d.credits||{};
+      return {tid:h.id,poster:d.poster_path,bd:d.backdrop_path,rt:d.runtime||null,rel:d.release_date||d.first_air_date||"",
+        dir:(it.tv?(d.created_by||[]):(cr.crew||[]).filter(c=>c.job==="Director")).map(x=>x.name).join(", "),
+        cast:(cr.cast||[]).slice(0,6).map(c=>c.name),ov:d.overview||"",rate:d.vote_average?+d.vote_average.toFixed(1):null,
+        epr:(d.episode_run_time||[])[0]||null,
+        seasons:it.tv?(d.seasons||[]).filter(s=>s.season_number>0).map(s=>({n:s.season_number,eps:s.episode_count,poster:s.poster_path,air:s.air_date||""})):undefined};
+    };
+    const worker=async()=>{while(!dead&&i<todo.length){const it=todo[i++];
+      try{const v=await one(it); if(dead) return; setMeta(o=>({...o,[it.k]:v}));}
+      catch(e){dead=true;setSt(s=>({...s,busy:false,err:e.message==="Failed to fetch"?"Could not reach TMDB (network error)":e.message}));return}
+      setSt(s=>({...s,done:++done}));}};
+    Promise.all([worker(),worker(),worker(),worker()]).then(()=>{if(!dead)setSt(s=>({...s,busy:false}))});
+    return()=>{dead=true};
+  },[key,tick]);
+  const refresh=()=>{setMeta(o=>Object.fromEntries(Object.entries(o).filter(([,v])=>!v.miss)));setTick(t=>t+1)};
+  const reloadAll=()=>{ls.set("mcu_imgs_v1",{});ls.set("mcu_eps_v2",{});setMeta({});setTick(t=>t+1)};
+  return {meta,st,refresh,reloadAll};
+}
+function usePeople(key,on){
+  const K="mcu_ppl_v2",[pp,setPp]=useState(()=>ls.get(K,{}));
+  useEffect(()=>{
+    if(!key||!on) return; let dead=false;
+    const j=u=>fetch(`${API}${u}${u.includes("?")?"&":"?"}api_key=${encodeURIComponent(key)}`).then(r=>{if(!r.ok)throw 0;return r.json()});
+    (async()=>{for(const c of CH){ if(pp[c.k]!==undefined) continue;
+      try{const r=await j(`/search/person?query=${encodeURIComponent(c.actor)}`),pr=r.results&&r.results[0];let path=pr?pr.profile_path:"";
+        if(c.alt&&pr){const ps=(await j(`/person/${pr.id}/images`)).profiles||[];path=(ps[1]||ps[0]||{}).file_path||path}  // second photo so a shared actor never reuses the same image
+        if(dead) return; setPp(o=>{const n={...ls.get(K,{}),...o,[c.k]:{p:path||""}};ls.set(K,n);return n});}catch(e){return}}})();
+    return()=>{dead=true};
+  },[key,on]);
+  return pp;
+}
+function Team({c}){
+  const {cfg}=useContext(S),K="mcu_ppl_v2",[m,setM]=useState(()=>ls.get(K,{}));
+  useEffect(()=>{if(!cfg.key)return;let dead=false;
+    (async()=>{for(const [,a] of c.team){const k="x:"+a;if(m[k]!==undefined)continue;
+      try{const r=await fetch(`${API}/search/person?api_key=${encodeURIComponent(cfg.key)}&query=${encodeURIComponent(a)}`).then(x=>x.json());
+        if(dead)return;setM(o=>{const n={...ls.get(K,{}),...o,[k]:{p:(r.results&&r.results[0]&&r.results[0].profile_path)||""}};ls.set(K,n);return n})}catch(e){return}}})();
+    return()=>{dead=true}},[c.k,cfg.key]);
+  return <div className="gal">{c.team.map(([r,a])=><div key={a}><Img path={m["x:"+a]&&m["x:"+a].p} sizes={["w185"]} ar="2/3" alt={a} fb={<><b>{r}</b><small>{a}</small></>}/><small className="cap">{r} — {a}</small></div>)}</div>;
+}
+/* Keyless artwork fallback: fetches relevant film/series page thumbnails from Wikipedia.
+   TMDB remains the preferred source when an API key is configured. */
+function useWiki(on){
+  const K="mcu_wiki_v3",[w,setW]=useState(()=>ls.get(K,{}));
+  useEffect(()=>{
+    if(!on) return; let dead=false,i=0;
+    // Retry old empty results; only successful image URLs are cached.
+    const valid=Object.fromEntries(Object.entries(w).filter(([,v])=>typeof v==="string"&&/^https?:\/\//i.test(v)));
+    if(Object.keys(valid).length!==Object.keys(w).length){setW(valid);ls.set(K,valid)}
+    const todo=ITEMS.filter(it=>!valid[it.k]);
+    const norm=x=>(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+    const blocked=/\b(comic|character|video game|soundtrack|album|list of|season|episode)\b/i;
+    const one=async it=>{
+      const name=it.title.replace(/\*$/,""),needle=norm(name);
+      const queries=[`${name} ${it.year} ${it.tv?"television series":"film"}`,`${name} Marvel ${it.tv?"TV series":"movie"}`];
+      for(const query of queries){
+        const searchUrl=`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srnamespace=0&srlimit=12&format=json&origin=*`;
+        const sr=await fetch(searchUrl).then(r=>{if(!r.ok)throw Error("Wikipedia search failed");return r.json()});
+        const hits=(sr.query?.search||[]).filter(x=>!blocked.test(x.title));
+        const score=x=>{const t=norm(x.title),snippet=norm(x.snippet);let n=0;if(t===needle)n+=120;if(t.startsWith(needle))n+=85;if(t.includes(needle))n+=60;if(t.includes(String(it.year)))n+=35;if(snippet.includes(String(it.year)))n+=12;if(/film|movie|television series|tv series/.test(t))n+=10;return n};
+        hits.sort((a,b)=>score(b)-score(a));
+        for(const hit of hits.slice(0,5)){
+          if(score(hit)<50) continue;
+          const pageUrl=`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(hit.title)}&prop=pageimages&piprop=thumbnail&pithumbsize=700&format=json&origin=*`;
+          const data=await fetch(pageUrl).then(r=>{if(!r.ok)throw Error("Wikipedia image lookup failed");return r.json()});
+          const pages=Object.values(data.query?.pages||{}),src=pages.find(x=>x.thumbnail?.source)?.thumbnail?.source;
+          if(src) return src;
+        }
+      }
+      return "";
+    };
+    const worker=async()=>{while(!dead&&i<todo.length){const it=todo[i++];try{const url=await one(it);if(dead)return;if(url)setW(o=>{const n={...o,[it.k]:url};ls.set(K,n);return n})}catch(e){/* Leave uncached so the next visit can retry. */}}};
+    Promise.all([worker(),worker(),worker()]);
+    return()=>{dead=true};
+  },[on]);
+  return w;
+}
+function useCountdown(){
+  const [n,setN]=useState(Date.now());
+  useEffect(()=>{const i=setInterval(()=>setN(Date.now()),1000);return()=>clearInterval(i)},[]);
+  const d=DOOM-n; if(d<=0) return null;
+  return {d:Math.floor(d/864e5),h:Math.floor(d/36e5)%24,m:Math.floor(d/6e4)%60,s:Math.floor(d/1e3)%60};
+}
+const hm=m=>m?`${Math.floor(m/60)}h ${m%60}m`:"";
+const fmtDate=d=>{if(!d)return"";try{return new Date(d+"T12:00:00").toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"})}catch(e){return d}};
+
+/* ============ SHARED COMPONENTS ============ */
+function Img({path,sizes,sz,alt,ar,fit,fb,cls}){
+  const [st,setSt]=useState(0); // 0 loading · 1 loaded · 2 failed
+  useEffect(()=>setSt(0),[path]);
+  const ok=path&&st!==2, abs=path&&/^https?:/.test(path), multi=!abs&&sizes.length>1;
+  return <div className={"im"+(cls?" "+cls:"")+(ok&&st===0?" sh":"")} style={ar?{aspectRatio:ar}:null}>
+    {ok?<img ref={r=>{if(r&&st===0&&r.complete&&r.naturalWidth)setSt(1)}} src={abs?path:IMG+sizes[0]+path}
+      srcSet={multi?sizes.map(z=>`${IMG}${z}${path} ${z.slice(1)}w`).join(", "):undefined} sizes={multi?(sz||"230px"):undefined}
+      alt={alt||""} loading="lazy" decoding="async" className={st===1?"ld":""} style={fit?{objectFit:fit}:null} onLoad={()=>setSt(1)} onError={()=>setSt(2)}/>
+      :<div className="fb">{fb}</div>}</div>;
+}
+function Poster({it,n,children,size="w342"}){
+  const {meta,wiki}=useContext(S); const m=meta[it.k]||{};
+  const path=(n&&m.seasons&&m.seasons[n-1]&&m.seasons[n-1].poster)||m.poster||wiki[it.k]||"";
+  return <div className="pw"><Img path={path} sizes={size==="w500"?["w500","w780"]:["w342","w500"]} sz="(max-width:520px) 45vw,230px" alt={it.title+" poster"} fb={<><b>{it.title}</b><small>{it.year}</small></>}/>{children}</div>;
+}
+function Tile({it,u,lg}){
+  const {isW,allW,openItem}=useContext(S); const done=u?isW(u.k):allW(it);
+  return <div className={"tile"+(lg?" lg":"")+(done?" done":"")} onClick={()=>openItem(it.k)} title={u?u.title:it.title}>
+    <Poster it={it} n={u&&u.n}><span className="badge" style={{transform:done?"scale(1)":""}}>✓</span></Poster>
+    <small>{u?u.title:it.title} · {it.year}</small></div>;
+}
+function Tiles({keys}){const {U}=useContext(S);
+  return <div className="rowt">{keys.map(k=>U[k]?<Tile key={k} it={U[k].it} u={U[k]}/>:IT[k]?<Tile key={k} it={IT[k]}/>:null)}</div>}
+function Modal({children,onClose,wide}){
+  useEffect(()=>{const k=e=>e.key==="Escape"&&onClose();addEventListener("keydown",k);document.body.style.overflow="hidden";
+    return()=>{removeEventListener("keydown",k);document.body.style.overflow=""}},[]);
+  return <div className="mo" onClick={e=>e.target===e.currentTarget&&onClose()}><div className="modal" role="dialog" aria-modal="true">
+    <button className="x" onClick={onClose} aria-label="Close">×</button>{children}</div></div>;
+}
+function Card({it,u,i}){
+  const {p,tog,isW,uOf,allW,toggleFav,openItem,meta}=useContext(S);
+  const m=meta[it.k]||{}, ex=p[it.k]||{}, show=it.tv&&!u, us=uOf(it);
+  const done=u?isW(u.k):allW(it), nw=us.filter(x=>isW(x.k)).length;
+  return <article className={"card"+(done?" done":"")} style={{animationDelay:Math.min(i,10)*40+"ms"}}>
+    <div onClick={()=>openItem(it.k)} role="button" aria-label={"Details for "+it.title}>
+      <Poster it={it} n={u&&u.n}><span className="badge">✓</span>
+        <button className={"favb"+(ex.fav?" on":"")} aria-label="Favorite" onClick={e=>{e.stopPropagation();toggleFav(it.k)}}>{ex.fav?"♥":"♡"}</button></Poster></div>
+    <div className="cb">
+      <h4>{u?u.title:it.title}</h4>
+      <div className="meta"><span className={"tag"+(it.tv?" tv":"")}>{it.tv?"TV Series":"Movie"}</span><span>{it.year}</span>
+        <span>· {it.tv?(show?us.length+" season"+(us.length>1?"s":""):(m.seasons&&m.seasons[u.n-1]?m.seasons[u.n-1].eps+" episodes":"")):hm(m.rt)}</span>
+        {m.rate?<span>· TMDB ★{m.rate}</span>:null}</div>
+      <p>{m.ov||"Add a TMDB API key in Settings to load the synopsis, cast and runtime."}</p>
+      {ex.rating?<div className="rate">★ {ex.rating}/10 {ex.note?"· 📝":""}</div>:null}
+      {show&&<div className="rate" style={{color:"var(--mut)"}}>{nw}/{us.length} seasons watched</div>}
+      <div className="acts">
+        {show?<button className="btn w" onClick={()=>openItem(it.k)}>Seasons &amp; episodes</button>
+          :<button className="btn w" onClick={()=>tog(u?u.k:it.k)}>{done?"✓ Watched":"Mark watched"}</button>}
+        {!show&&<button className="btn alt" onClick={()=>openItem(it.k)}>Details</button>}
+      </div></div>
+  </article>;
+}
+function Browse({rows,group,defFilter}){
+  const {p,isW,allW}=useContext(S);
+  const [q,setQ]=useState(""),[f,setF]=useState(defFilter||"all"),[sort,setSort]=useState("order");
+  const wd=r=>r.u?isW(r.u.k):allW(r.it);
+  let l=rows.filter(r=>r.title.toLowerCase().includes(q.trim().toLowerCase())).filter(r=>f==="all"||(f==="watched"&&wd(r))||(f==="unwatched"&&!wd(r))||(f==="movie"&&!r.it.tv)||(f==="series"&&r.it.tv)||(f==="fav"&&(p[r.it.k]||{}).fav));
+  if(sort==="title") l=[...l].sort((a,b)=>a.title.localeCompare(b.title));
+  if(sort==="year") l=[...l].sort((a,b)=>a.it.year-b.it.year);
+  if(sort==="rating") l=[...l].sort((a,b)=>((p[b.it.k]||{}).rating||0)-((p[a.it.k]||{}).rating||0));
+  const groups=[]; if(group&&sort==="order") l.forEach(r=>{const g=group(r);let x=groups.find(y=>y[0]===g);if(!x)groups.push(x=[g,[]]);x[1].push(r)});
+  let idx=0; const card=r=><Card key={(r.u||r.it).k||r.u.k} it={r.it} u={r.u} i={idx++}/>;
+  return <>
+    <div className="tool"><div className="in">
+      <input type="search" placeholder="Search titles…" aria-label="Search" value={q} onChange={e=>setQ(e.target.value)}/>
+      <div className="chips">{[["all","All"],["unwatched","Unwatched"],["watched","Watched"],["movie","Movies"],["series","Series"],["fav","♥ Favorites"]].map(([k,t])=>
+        <button key={k} className={"chip"+(f===k?" on":"")} onClick={()=>setF(k)}>{t}</button>)}</div>
+      <select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sort"><option value="order">Default order</option><option value="title">Title A–Z</option><option value="year">Release year</option><option value="rating">My rating</option></select></div></div>
+    {!l.length&&<p className="empty" style={{padding:"50px 0",textAlign:"center"}}>Nothing matches your search and filters.</p>}
+    {groups.length?groups.map(([g,rs])=><section className="sec" key={g}><h2>{g}<em>{rs.filter(wd).length}/{rs.length} WATCHED</em></h2><div className="grid">{rs.map(card)}</div></section>)
+      :<div className="grid">{l.map(card)}</div>}
+  </>;
+}
+const Head=({t,sub})=><><h1 className="ph">{t}</h1><p className="sub">{sub}</p></>;
+
+/* ============ ITEM DETAIL MODAL ============ */
+function Season({u}){
+  const {meta,isW,tog,epW,toggleEp,cfg}=useContext(S); const [open,setOpen]=useState(false),[eps,setEps]=useState(null),[err,setErr]=useState("");
+  const m=meta[u.it.k]||{}, w=isW(u.k);
+  useEffect(()=>{ if(!open||eps) return; const ck="mcu_eps_v2", c=ls.get(ck,{});
+    if(c[u.k]){setEps(c[u.k]);return}
+    if(!cfg.key||!m.tid){setErr("Add a TMDB API key in Settings to load episode lists.");return}
+    fetch(`${API}/tv/${m.tid}/season/${u.n}?api_key=${encodeURIComponent(cfg.key)}`).then(r=>{if(!r.ok)throw new Error("TMDB error "+r.status);return r.json()})
+      .then(d=>{const e=(d.episodes||[]).map(x=>({n:x.episode_number,name:x.name,rt:x.runtime,air:x.air_date,still:x.still_path}));const cc=ls.get(ck,{});cc[u.k]=e;ls.set(ck,cc);setEps(e)}).catch(e=>setErr(e.message==="Failed to fetch"?"Network error loading episodes":e.message));
+  },[open]);
+  const nums=eps?eps.map(e=>e.n):[];
+  return <div className="ssn"><div>
+    <div style={{width:38,flex:"none"}}><Poster it={u.it} n={u.n}/></div><button className={"chk"+(w?" on":"")} onClick={()=>tog(u.k)} aria-label="Toggle season">✓</button>
+    <b>{u.title.includes("–")?u.title.split("– ")[1]:"Season 1"}{m.seasons&&m.seasons[u.n-1]?` · ${m.seasons[u.n-1].eps} eps`:""}</b>
+    <button className="btn alt sm" onClick={()=>setOpen(o=>!o)}>{open?"Hide":"Episodes"}</button></div>
+    {open&&(err?<div className="ep" style={{color:"var(--mut)"}}>{err}</div>:!eps?<div className="ep">Loading episodes…</div>:
+      eps.map(e=><div className="ep" key={e.n} onClick={()=>toggleEp(u,nums,e.n)}><span className={"chk"+(w||epW(u.k,e.n)?" on":"")} style={{width:22,height:22,fontSize:12}}>✓</span><span>{e.n}. {e.name}<small style={{display:"block",marginLeft:0}}>{e.rt?e.rt+" min":""}</small></span><Img path={e.still} sizes={["w185","w300"]} sz="84px" ar="16/9" alt={e.name+" still"} fb={<small>E{e.n}</small>}/></div>))}
+  </div>;
+}
+function Lightbox({list,i,setI,onClose,wide}){
+  useEffect(()=>{const h=e=>{if(e.key==="Escape"){e.stopImmediatePropagation();onClose()}else if(e.key==="ArrowRight")setI((i+1)%list.length);else if(e.key==="ArrowLeft")setI((i-1+list.length)%list.length)};
+    addEventListener("keydown",h,true);return()=>removeEventListener("keydown",h,true)},[i]);
+  const x=list[i]; const [bad,setBad]=useState(false); useEffect(()=>setBad(false),[i]);
+  return <div className="lb" onClick={e=>e.target===e.currentTarget&&onClose()}>
+    {bad?<p style={{color:"#bbb"}}>This image could not be loaded.</p>:<img src={IMG+"original"+x.p} alt={x.l||"Gallery image"} onError={()=>setBad(true)}/>}
+    <button style={{top:16,right:16}} onClick={onClose} aria-label="Close">×</button>
+    {list.length>1&&<><button style={{left:16}} onClick={()=>setI((i-1+list.length)%list.length)} aria-label="Previous">‹</button><button style={{right:16}} onClick={()=>setI((i+1)%list.length)} aria-label="Next">›</button></>}
+    <div className="cnt">{x.l?x.l+" · ":""}{i+1} / {list.length}{x.w?` · ${x.w}×${x.h}`:""}</div></div>;
+}
+function Gallery({it}){
+  const {meta,cfg}=useContext(S),m=meta[it.k]||{};
+  const [d,setD]=useState(null),[err,setErr]=useState(""),[tab,setTab]=useState("posters"),[lb,setLb]=useState(-1);
+  useEffect(()=>{setD(null);setErr("");if(!m.tid||!cfg.key)return;const ck="mcu_imgs_v1",c=ls.get(ck,{});
+    if(c[it.k]){setD(c[it.k]);return}
+    fetch(`${API}/${it.tv?"tv":"movie"}/${m.tid}/images?api_key=${encodeURIComponent(cfg.key)}&include_image_language=en,null`).then(r=>{if(!r.ok)throw new Error("TMDB error "+r.status);return r.json()})
+      .then(x=>{const f=a=>(a||[]).slice(0,24).map(i=>({p:i.file_path,w:i.width,h:i.height}));const o={posters:f(x.posters),backdrops:f(x.backdrops),logos:f(x.logos)};
+        const cc=ls.get(ck,{});cc[it.k]=o;ls.set(ck,cc);setD(o)}).catch(e=>setErr(e.message==="Failed to fetch"?"Network error loading gallery":e.message));
+  },[it.k,m.tid,cfg.key]);
+  const tabs=[["posters","Posters"],["backdrops","Backdrops"],["logos","Logos & promo art"]].concat(it.tv?[["seasons","Season posters"]]:[]);
+  const list=tab==="seasons"?(m.seasons||[]).filter(z=>z.poster).map(z=>({p:z.poster,l:"Season "+z.n})):((d&&d[tab])||[]);
+  const tall=tab==="posters"||tab==="seasons";
+  if(!cfg.key) return <p className="empty">Add a TMDB API key in Settings to load the image gallery.</p>;
+  if(!m.tid) return <p className="empty">{m.miss?"No TMDB match, so no gallery.":"Loading TMDB data…"}</p>;
+  return <div><div className="chips" style={{marginBottom:12}}>{tabs.map(([k,t])=><button key={k} className={"chip"+(tab===k?" on":"")} onClick={()=>setTab(k)}>{t}</button>)}</div>
+    {err?<p className="empty">{err}</p>:!d&&tab!=="seasons"?<p className="empty">Loading images…</p>:!list.length?<p className="empty">TMDB has no images in this category.</p>:
+    <div className={"gal"+(tall?"":" w")}>{list.map((x,i)=><div key={x.p} onClick={()=>setLb(i)} role="button" aria-label="View full size">
+      <Img path={x.p} sizes={tall?["w185","w342"]:["w300","w780"]} sz={tall?"120px":"200px"} ar={tall?"2/3":"16/9"} fit={tab==="logos"?"contain":undefined} alt={it.title+" "+tab} fb={<small>Unavailable</small>}/></div>)}</div>}
+    {lb>=0&&list[lb]&&<Lightbox list={list} i={lb} setI={setLb} onClose={()=>setLb(-1)}/>}</div>;
+}
+function ItemModal({it,onClose}){
+  const {p,patch,meta,uOf,isW,tog,allW,toggleFav}=useContext(S);
+  const m=meta[it.k]||{}, ex=p[it.k]||{}, us=uOf(it), done=allW(it);
+  return <Modal onClose={onClose}>
+    <div className="hero2">
+      <Img cls="hbg" path={m.bd} sizes={["w780","w1280"]} sz="(max-width:820px) 100vw,820px" alt={it.title+" backdrop"} fb={null}/>
+      <div className="hin"><div className="eyebrow">{UL[it.uni]}{us[0]&&us[0].ph?` · Phase ${[...new Set(us.map(x=>x.ph))].join("/")}`:""}</div>
+        <h2 style={{margin:"8px 0"}}>{it.title}</h2>
+        <div className="facts" style={{color:"#ddd"}}>{it.tv?"TV Series":"Movie"} · {fmtDate(m.rel)||it.year}{m.rt?" · "+hm(m.rt):""}{m.rate?` · TMDB ★ ${m.rate}`:""}</div></div></div>
+    <div className="mg"><Poster it={it} size="w500"/>
+      <div>
+        <div className="facts">
+          <div><b>{it.tv?"TV Series":"Movie"}</b> · {fmtDate(m.rel)||it.year}{m.rt?" · "+hm(m.rt):""}{m.epr?` · ~${m.epr} min/ep`:""}{m.rate?` · TMDB ★ ${m.rate}`:""}</div>
+          {m.dir&&<div>{it.tv?"Created by":"Director"}: <b>{m.dir}</b></div>}
+          {m.cast&&m.cast.length>0&&<div>Main cast: <b>{m.cast.join(", ")}</b></div>}
+          <div>Franchise: <b>{it.fr.join(", ")}</b></div></div>
+        <p style={{color:"var(--mut)",margin:"12px 0",fontSize:14}}>{m.ov||(m.miss?"TMDB returned no match for this title.":"Add a TMDB API key in Settings to load synopsis, cast and runtime.")}</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          {!it.tv&&<button className={"btn"+(done?" alt":"")} onClick={()=>tog(it.k)}>{done?"✓ Watched — undo":"Mark as watched"}</button>}
+          <button className="btn alt" onClick={()=>toggleFav(it.k)}>{ex.fav?"♥ Favorited":"♡ Add to favorites"}</button></div>
+        {it.tv&&<><div className="lab">Seasons &amp; episodes</div>{us.map(u=><Season key={u.k} u={u}/>)}</>}
+        <div className="lab">Your rating {ex.rating?`— ${ex.rating}/10`:""}</div>
+        <div className="stars">{[1,2,3,4,5,6,7,8,9,10].map(n=><button key={n} className={ex.rating>=n?"on":""} onClick={()=>patch(it.k,{rating:ex.rating===n?0:n})}>{n}</button>)}</div>
+        <div className="lab">Personal notes</div>
+        <textarea placeholder="Thoughts, theories, things to remember…" value={ex.note||""} onChange={e=>patch(it.k,{note:e.target.value})}/>
+      </div></div>
+    <div style={{padding:"0 24px 24px"}}><div className="lab" style={{marginTop:0}}>Image gallery</div><Gallery it={it}/></div></Modal>;
+}
+function CharModal({c,photo,onClose}){
+  const {openItem}=useContext(S);
+  return <Modal onClose={onClose}><div className="mg">
+    <div className="pw"><Img path={photo} sizes={["h632"]} alt={c.actor} fb={<><b>{c.name}</b><small>{c.actor}</small></>}/></div>
+    <div><div className="eyebrow">{c.uni}</div><h2 style={{margin:"8px 0"}}>{c.name}</h2>
+      <div className="facts"><div>Portrayed by <b>{c.actor}</b></div><div>First appearance: <b style={{cursor:"pointer",textDecoration:"underline"}} onClick={()=>openItem(c.first)}>{IT[c.first].title} ({IT[c.first].year})</b></div></div>
+      <div className="lab">Biography</div><p style={{fontSize:14,color:"var(--mut)"}}>{c.bio}</p>
+      <div className="lab">Powers &amp; abilities</div><p style={{fontSize:14,color:"var(--mut)"}}>{c.pow}</p>
+      <div className="lab">Relationships</div><p style={{fontSize:14,color:"var(--mut)"}}>{c.rel}</p></div></div>
+    <div style={{padding:"0 24px 24px"}}>{c.team&&<><div className="lab">The team</div><Team c={c}/></>}<div className="lab">Appears in</div><Tiles keys={c.app}/></div></Modal>;
+}
+
+/* ============ PAGES ============ */
+function Dashboard(){
+  const {jun,isW,toggle,tog,openItem,go,cfg,st,stats}=useContext(S); const cd=useCountdown();
+  const total=jun.length,watched=jun.filter(u=>isW(u.k)).length,pct=Math.round(watched/total*100);
+  const [anim,setAnim]=useState(0); useEffect(()=>{const id=setTimeout(()=>setAnim(pct),150);return()=>clearTimeout(id)},[pct]);
+  const next=jun.find(u=>!isW(u.k)); const {p}=useContext(S);
+  const recent=jun.filter(u=>isW(u.k)).sort((a,b)=>(p[b.k].at||0)-(p[a.k].at||0)).slice(0,4);
+  const pad=n=>String(n).padStart(2,"0");
+  return <div className="wrap"><section className="hero">
+    <div className="eyebrow">Road to Avengers: Doomsday</div>
+    <h1>Your Journey<br/><span>Through The Multiverse</span></h1>
+    {!cfg.key&&<div className="banner"><span>Posters are being found automatically from Wikipedia. For more complete official TMDB artwork, backdrops, cast details, runtimes and episode galleries, add your free TMDB API key in Settings.</span><button className="btn sm" onClick={()=>go("settings")}>Open Settings</button></div>}
+    {st.busy&&<div className="banner"><span>Loading TMDB metadata… {st.done}/{st.total}</span></div>}
+    {st.err&&<div className="banner"><span>⚠ {st.err}</span><button className="btn sm" onClick={()=>go("settings")}>Fix in Settings</button></div>}
+    <div className="stats">
+      <div className="stat"><small>Journey titles</small><div>{total}</div></div><div className="stat"><small>Watched</small><div>{watched}</div></div>
+      <div className="stat"><small>Remaining</small><div>{total-watched}</div></div><div className="stat"><small>Completion</small><div>{pct}%</div></div></div>
+    <div className="bar" role="progressbar" aria-valuenow={pct}><i style={{width:anim+"%"}}/></div>
+    <div className="barlab"><span>Library: {stats.mw} movies · {stats.sw} series · {stats.eps} episodes watched</span><span>{pct===100?"Ready for Doomsday":`${total-watched} to go`}</span></div>
+    <section className="panels">
+      <div className="panel"><h3>{next?"Continue watching":"Journey complete"}</h3>
+        {next?<div className="cont"><div style={{width:110,flex:"none"}}><Poster it={next.it} n={next.n}/></div><div>
+          <div className="eyebrow">Up next</div><h2>{next.title}</h2><p>{next.it.year} · {next.it.tv?"TV Series":"Movie"}</p>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn" onClick={()=>toggle(next.k,"Marked “"+next.title+"” as watched")}>Mark as watched</button><button className="btn alt" onClick={()=>openItem(next.it.k)}>Details</button></div></div></div>
+          :<p>Every required title is watched. Doomsday awaits.</p>}</div>
+      <div className="panel"><h3>Avengers: Doomsday · Dec 18, 2026</h3>
+        {cd?<div className="count">{[["d","DAYS"],["h","HRS"],["m","MIN"],["s","SEC"]].map(([k,l])=><div key={k}><b>{pad(cd[k])}</b><small>{l}</small></div>)}</div>
+          :<div className="count"><div><b style={{color:"var(--red2)"}}>NOW</b><small>IN THEATERS</small></div></div>}
+        <h3 style={{marginTop:16}}>Recently watched</h3>
+        {recent.length?<div className="recent">{recent.map(u=><div key={u.k} onClick={()=>openItem(u.it.k)}><Poster it={u.it} n={u.n}/></div>)}</div>:<p className="empty">Nothing yet — mark your first title as watched.</p>}</div>
+    </section></section></div>;
+}
+function Movies(){const {items}=useContext(S);
+  return <div className="wrap page"><Head t="All Movies" sub="Every film in the database, grouped by franchise universe. Separate continuities are never merged."/>
+    <Browse rows={items.filter(i=>!i.tv).map(i=>({it:i,title:i.title}))} group={r=>UL[r.it.uni]}/></div>}
+function TVShows(){const {items}=useContext(S);
+  return <div className="wrap page"><Head t="TV Shows" sub="Open any show to track individual seasons and episodes."/>
+    <Browse rows={items.filter(i=>i.tv).map(i=>({it:i,title:i.title}))} group={r=>UL[r.it.uni]}/></div>}
+function Watchlist(){const {U}=useContext(S);
+  return <div className="wrap page"><Head t="My Watchlist" sub="Your original custom order for the road to Avengers: Doomsday — preserved exactly, never sorted by date."/>
+    <Browse rows={J.map(k=>U[k]).filter(Boolean).map(u=>({it:u.it,u,title:u.title}))} group={r=>CATS[JCAT(r.u.k)]}/></div>}
+function Favorites(){const {items}=useContext(S);
+  return <div className="wrap page"><Head t="Favorites" sub="Everything you've marked with a heart. Use the ♡ on any card or in its detail view."/>
+    <Browse rows={items.map(i=>({it:i,title:i.title}))} defFilter="fav"/></div>}
+
+const FILTERS={mcu:["MCU only",u=>u.it.uni==="MCU"],xmen:["X-Men universe",u=>u.it.uni==="XMEN"||u.it.fr.includes("X-Men")],spidey:["Spider-Man universe",u=>u.it.fr.includes("Spider-Man")],ff:["Fantastic Four",u=>u.it.fr.includes("Fantastic Four")],multi:["Multiverse",u=>MULTI.has(u.it.k)],all:["Everything Marvel",()=>true]};
+function Order(){
+  const {units,U,custom,setCustom,isW,tog,openItem,meta,say}=useContext(S);
+  const [mode,setMode]=useState("chrono"),[flt,setFlt]=useState("mcu"),[add,setAdd]=useState("");
+  const f=FILTERS[flt][1], rank=u=>UR.indexOf(u.it.uni);
+  const rel=u=>{const m=meta[u.it.k]||{};const s=u.n&&m.seasons&&m.seasons[u.n-1]&&m.seasons[u.n-1].air;return s||m.rel||u.it.year+"-06-30"};
+  let list=mode==="custom"?custom.map(k=>U[k]).filter(Boolean).filter(f)
+    :units.filter(f).sort(mode==="chrono"?(a,b)=>rank(a)-rank(b)||a.c-b.c||a.it.i-b.it.i:(a,b)=>rel(a).localeCompare(rel(b))||a.it.i-b.it.i);
+  const move=(k,d)=>{const fk=list.map(u=>u.k),j=fk.indexOf(k)+d;if(!fk[j])return;setCustom(c=>{const n=[...c],a=n.indexOf(k),b=n.indexOf(fk[j]);[n[a],n[b]]=[n[b],n[a]];return n})};
+  const pool=units.filter(u=>!custom.includes(u.k)).sort((a,b)=>a.title.localeCompare(b.title));
+  return <div className="wrap page"><Head t="Watch Order" sub="Chronological = story order within each continuity (curated). Release = TMDB release dates. Custom = your own list, pre-loaded with your Doomsday order."/>
+    <div className="chips" style={{marginBottom:10}}>{[["chrono","Chronological"],["release","Release order"],["custom","Custom order"]].map(([k,t])=><button key={k} className={"chip"+(mode===k?" on":"")} onClick={()=>setMode(k)}>{t}</button>)}</div>
+    <div className="chips">{Object.entries(FILTERS).map(([k,[t]])=><button key={k} className={"chip"+(flt===k?" on":"")} onClick={()=>setFlt(k)}>{t}</button>)}</div>
+    {mode==="custom"&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:14}}>
+      <select value={add} onChange={e=>setAdd(e.target.value)} style={{flex:1,minWidth:200}}><option value="">Add a title to your order…</option>{pool.map(u=><option key={u.k} value={u.k}>{u.title} ({u.it.year})</option>)}</select>
+      <button className="btn" onClick={()=>{if(add){setCustom(c=>[...c,add]);setAdd("");say("Added to your order")}}}>Add</button>
+      <button className="btn alt" onClick={()=>{setCustom(J);say("Restored your original Doomsday order")}}>Restore original order</button></div>}
+    {mode!=="custom"&&flt==="all"&&<p className="sub" style={{marginTop:12}}>Each universe is its own continuity and is listed separately; only the MCU group shares a single timeline.</p>}
+    {!list.length&&<p className="empty" style={{padding:"40px 0"}}>No titles in this view.</p>}
+    {list.map((u,i)=>{const showH=mode==="chrono"&&flt==="all"&&(i===0||list[i-1].it.uni!==u.it.uni);
+      return <React.Fragment key={u.k}>{showH&&<div className="gh">{UL[u.it.uni]}</div>}
+        <div className={"orow"+(isW(u.k)?" done":"")}><div className="n">{i+1}</div><div onClick={()=>openItem(u.it.k)}><Poster it={u.it} n={u.n}/></div>
+          <div className="t" onClick={()=>openItem(u.it.k)}><b>{u.title}</b><small>{u.it.year} · {u.it.tv?"TV Series":"Movie"} · {UL[u.it.uni]}{u.ph?` · Phase ${u.ph}`:""}</small></div>
+          {mode==="custom"&&<><button className="ib" onClick={()=>move(u.k,-1)} aria-label="Move up">↑</button><button className="ib" onClick={()=>move(u.k,1)} aria-label="Move down">↓</button><button className="ib" onClick={()=>setCustom(c=>c.filter(x=>x!==u.k))} aria-label="Remove">✕</button></>}
+          <button className={"chk"+(isW(u.k)?" on":"")} onClick={()=>tog(u.k)} aria-label="Toggle watched">✓</button></div></React.Fragment>})}
+  </div>;
+}
+const LANES=[["Main MCU timeline","Marvel Cinematic Universe","#B5121B",i=>i.uni==="MCU"&&i.lane!=="a"],
+ ["Alternate timelines & multiverse","MCU: Loki, What If…?, Deadpool & Wolverine, Fantastic Four: First Steps","#e8892b",i=>i.uni==="MCU"&&i.lane==="a"],
+ ["Marvel Television","Netflix & ABC series — canon status varies","#7a7a7a",i=>i.uni==="MTV"],
+ ["Fox X-Men universe","Separate continuity","#1e6fff",i=>i.uni==="XMEN"],
+ ["Sony · Raimi Spider-Man","Separate continuity","#12a36b",i=>i.uni==="RAIMI"],["Sony · The Amazing Spider-Man","Separate continuity","#12a36b",i=>i.uni==="WEBB"],
+ ["Sony · Spider-Man Universe","Venom, Morbius… (separate)","#12a36b",i=>i.uni==="SSU"],["Sony · Spider-Verse","Animated (separate)","#12a36b",i=>i.uni==="SV"],
+ ["Fox Fantastic Four (2005–07)","Separate continuity","#8a4dff",i=>i.uni==="FF05"],["Fantastic Four (2015)","Separate continuity","#8a4dff",i=>i.uni==="FF15"],
+ ["Other Marvel adaptations","Standalone continuities","#555",i=>i.uni==="OTHER"]];
+function Timeline(){const {items}=useContext(S);
+  return <div className="wrap page"><Head t="MCU Timeline" sub="Story order, left to right. Each continuity gets its own lane so separate universes are never merged. Click any title for details."/>
+    {LANES.map(([t,s,c,f])=>{const l=items.filter(f).sort((a,b)=>a.c[0]-b.c[0]||a.i-b.i);return l.length?<div className="lane" key={t} style={{"--lc":c}}><h4><div>{t}<small>{s}</small></div></h4><div className="lrow">{l.map(i=><Tile key={i.k} it={i}/>)}</div></div>:null})}
+    <p className="sub" style={{marginTop:20}}>Story order is a curated viewing guide. TV shows appear at their first season.</p></div>;
+}
+function Characters(){
+  const {cfg}=useContext(S); const [q,setQ]=useState(""),[sel,setSel]=useState(null); const pp=usePeople(cfg.key,true);
+  const l=CH.filter(c=>(c.name+c.actor).toLowerCase().includes(q.toLowerCase()));
+  return <div className="wrap page"><Head t="Marvel Characters" sub="TMDB has no character artwork, so each profile shows the performer’s official TMDB profile photo (Doom uses a different photo from Iron Man). Powers, relationships and every appearance are included."/>
+    <input type="search" placeholder="Search characters or actors…" value={q} onChange={e=>setQ(e.target.value)} style={{width:"100%",maxWidth:420}}/>
+    {!l.length&&<p className="empty" style={{padding:30}}>No characters match.</p>}
+    <div className="cg">{l.map(c=><div className="tile lg done" style={{width:"auto"}} key={c.k} onClick={()=>setSel(c)}>
+      <div className="pw"><Img path={pp[c.k]&&pp[c.k].p} sizes={["w185"]} alt={c.actor} fb={<><b>{c.name}</b><small>{c.actor}</small></>}/></div><small><b style={{color:"var(--txt)"}}>{c.name}</b><br/>{c.actor}</small></div>)}</div>
+    {sel&&<CharModal c={sel} photo={pp[sel.k]&&pp[sel.k].p} onClose={()=>setSel(null)}/>}</div>;
+}
+function Phases({phs,tabs,title,sub}){
+  const {units,isW}=useContext(S); const [sel,setSel]=useState(phs[0]);
+  const rel=u=>u.it.year+"-"+String(u.it.i).padStart(3,"0");
+  const block=n=>{const us=units.filter(u=>u.ph===n).sort((a,b)=>rel(a).localeCompare(rel(b)));const w=us.filter(u=>isW(u.k)).length,pc=us.length?Math.round(w/us.length*100):0;
+    return <section className="sec" key={n}><h2>Phase {n}<em>{w}/{us.length} WATCHED · {us.length-w} REMAINING · {pc}%</em></h2><p className="sub" style={{margin:"6px 0 0"}}>{PHASE_TXT[n]}</p>
+      <div className="bar s"><i style={{width:pc+"%"}}/></div><div className="rowt" style={{flexWrap:"wrap",marginTop:12}}>{us.map(u=><Tile key={u.k} it={u.it} u={u}/>)}</div></section>};
+  const all=units.filter(u=>phs.includes(u.ph)),aw=all.filter(u=>isW(u.k)).length,ap=all.length?Math.round(aw/all.length*100):0;
+  return <div className="wrap page"><Head t={title} sub={sub}/>
+    {tabs?<><div className="chips">{phs.map(n=><button key={n} className={"chip"+(sel===n?" on":"")} onClick={()=>setSel(n)}>Phase {n}</button>)}</div>{block(sel)}</>
+      :<><div className="panel"><h3>Saga completion</h3><div className="stats" style={{gridTemplateColumns:"repeat(3,1fr)"}}><div className="stat"><small>Watched</small><div>{aw}</div></div><div className="stat"><small>Remaining</small><div>{all.length-aw}</div></div><div className="stat"><small>Complete</small><div>{ap}%</div></div></div><div className="bar"><i style={{width:ap+"%"}}/></div></div>{phs.map(block)}</>}
+  </div>;
+}
+function Doomsday(){
+  const {U,isW,tog,openItem,jun}=useContext(S); const cd=useCountdown();
+  const w=jun.filter(u=>isW(u.k)).length,pc=Math.round(w/jun.length*100),open=w===jun.length;
+  return <div className="wrap page"><Head t="Avengers: Doomsday Checklist" sub="Required viewing in your custom order. Tick everything off to unlock the final card."/>
+    <div className="panel"><div className="barlab" style={{marginTop:0,marginBottom:6}}><span>{w}/{jun.length} required titles</span><span>{pc}%</span></div><div className="bar" style={{marginTop:0}}><i style={{width:pc+"%"}}/></div></div>
+    {CATS.map((c,ci)=><div key={c}><div className="gh">{c}</div>{jun.filter(u=>JCAT(u.k)===ci).map(u=>
+      <div className={"orow"+(isW(u.k)?" done":"")} key={u.k}><div onClick={()=>openItem(u.it.k)}><Poster it={u.it} n={u.n}/></div><div className="t" onClick={()=>openItem(u.it.k)}><b>{J.indexOf(u.k)+1}. {u.title}</b><small>{u.it.year} · {UL[u.it.uni]}</small></div>
+        <button className={"chk"+(isW(u.k)?" on":"")} onClick={()=>tog(u.k)} aria-label="Toggle watched">✓</button></div>)}</div>)}
+    <div className="two">
+      <div className="panel"><h3>Multiverse stories</h3><Tiles keys={["loki:1","loki:2","whatif:1","nwh","mom","qm","dpw"]}/></div>
+      <div className="panel"><h3>Fantastic Four connections</h3><p>The MCU’s Fantastic Four debut in <b>First Steps</b>; earlier Fox versions live in separate continuities.</p><Tiles keys={["ff4","ff05","ff07","ff15"]}/></div>
+      <div className="panel"><h3>X-Men connections</h3><p><b>Deadpool &amp; Wolverine</b> brought Fox-era characters into the MCU. Marvel's Doomsday marketing teases “The X-Men Will Return”.</p><Tiles keys={["dpw","xmen","x2","logan"]}/></div>
+      <div className="panel"><h3>Doctor Doom &amp; the film</h3><p>Robert Downey Jr. is cast as Victor von Doom; Anthony and Joe Russo direct. Release date: <b>December 18, 2026</b> ({cd?`${cd.d} days to go`:"now in theaters"}). Secret Wars follows on December 17, 2027.</p><Tiles keys={["ff05","ff15"]}/></div></div>
+    <div className="panel" style={{marginTop:16}}><h3>Key characters</h3><p>Open the Marvel Characters page for Doom, Thor, Steve Rogers (teased to return), Loki, Wanda, Kang and more.</p></div>
+    <section className={"final"+(open?" open":"")}><div className="lk">{open?"🔓":"🔒"}</div><div className="eyebrow" style={{marginTop:8}}>{open?"Unlocked":"Locked"} · December 18, 2026</div><h2>AVENGERS: DOOMSDAY</h2>
+      <p>{open?"You've completed the entire journey. You're ready.":`Watch all ${jun.length} required titles to unlock. ${jun.length-w} remaining.`}</p></section></div>;
+}
+function Stats(){
+  const {stats,jun,units,isW,p,openItem}=useContext(S);
+  const months=Array.from({length:12},(_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-11+i);return {y:d.getFullYear(),m:d.getMonth(),l:d.toLocaleString(undefined,{month:"short"}),n:0}});
+  units.forEach(u=>{const a=p[u.k]&&p[u.k].watched&&p[u.k].at;if(a){const d=new Date(a),x=months.find(z=>z.y===d.getFullYear()&&z.m===d.getMonth());if(x)x.n++}});
+  const mx=Math.max(1,...months.map(x=>x.n));
+  const rec=units.filter(u=>isW(u.k)).sort((a,b)=>(p[b.k].at||0)-(p[a.k].at||0)).slice(0,10);
+  return <div className="wrap page"><Head t="Statistics" sub="Your personal viewing profile. Hours need TMDB runtimes (loaded with an API key)."/>
+    <div className="stats">{[["Movies watched",stats.mw],["Series completed",stats.sw],["Episodes watched",stats.eps],["Viewing hours",stats.hours],["Avg. rating",stats.avg||"—"],["Top franchise",stats.top||"—"]].map(([t,v])=><div className="stat" key={t}><small>{t}</small><div style={{fontSize:typeof v==="string"&&v.length>8?22:40}}>{v}</div></div>)}</div>
+    <div className="two"><div className="panel"><h3>Completion by phase</h3>{[1,2,3,4,5,6].map(n=>{const us=units.filter(u=>u.ph===n),w=us.filter(u=>isW(u.k)).length,pc=us.length?Math.round(w/us.length*100):0;
+      return <div className="prow" key={n}><span>Phase {n}</span><div className="bar"><i style={{width:pc+"%"}}/></div><span>{pc}%</span></div>})}</div>
+      <div className="panel"><h3>Monthly viewing activity (titles)</h3><div className="bars">{months.map((x,i)=><div key={i}><i style={{height:(x.n/mx*100)+"%"}} title={x.n+" titles"}/>{x.n||""}<span>{x.l}</span></div>)}</div></div></div>
+    <div className="panel" style={{marginTop:16}}><h3>Recently watched</h3>{rec.length?<div className="rowt">{rec.map(u=><Tile key={u.k} it={u.it} u={u}/>)}</div>:<p className="empty">Nothing watched yet.</p>}</div></div>;
+}
+function ImageTools(){
+  const {meta,reloadAll,say}=useContext(S),[rep,setRep]=useState(null),[busy,setBusy]=useState(false);
+  const load=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(true);i.onerror=()=>r(false);i.src=u});
+  const run=async()=>{setBusy(true);const rows=ITEMS.map(it=>({it,m:meta[it.k]||{}})),wp=rows.filter(r=>r.m.poster);
+    const ok=await Promise.all(wp.map(r=>load(IMG+"w92"+r.m.poster))),seen={};wp.forEach(r=>(seen[r.m.poster]=seen[r.m.poster]||[]).push(r.it.title));
+    setRep({total:rows.length,ok:ok.filter(Boolean).length,wp:wp.length,bd:rows.filter(r=>r.m.bd).length,none:rows.filter(r=>!r.m.poster).map(r=>r.it.title),broken:wp.filter((r,i)=>!ok[i]).map(r=>r.it.title),dups:Object.values(seen).filter(a=>a.length>1)});setBusy(false)};
+  return <div className="panel"><h3>Image tools</h3><p>Checks every poster URL actually loads from TMDB and that no two titles share a poster.</p>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn" onClick={run} disabled={busy}>{busy?"Checking…":"Verify images"}</button>
+      <button className="btn alt" onClick={()=>{if(confirm("Re-download all artwork metadata from TMDB?")){reloadAll();say("Reloading artwork…")}}}>Reload all artwork</button></div>
+    {rep&&<div style={{marginTop:12,fontSize:13,color:"var(--mut)"}}>
+      <p><b>{rep.ok}/{rep.wp}</b> posters load · <b>{rep.bd}</b> backdrops available · {rep.total} titles</p>
+      {rep.dups.length>0&&<p>⚠ Shared poster: {rep.dups.map(a=>a.join(" = ")).join("; ")}</p>}
+      {rep.broken.length>0&&<p>⚠ Failed to load: {rep.broken.join(", ")}</p>}
+      {rep.none.length>0&&<p>No TMDB poster (fallback shown): {rep.none.join(", ")}</p>}
+      {!rep.dups.length&&!rep.broken.length&&rep.wp>0&&<p>✓ No duplicate or broken posters.</p>}
+      {rep.wp===0&&<p>No artwork metadata yet — add a TMDB key and let it finish loading.</p>}</div>}</div>;
+}
+function Settings(){
+  const {cfg,setCfg,p,setP,custom,setCustom,st,refresh,say,reset}=useContext(S); const [k,setK]=useState(cfg.key);
+  const ACC=[["#B5121B","Marvel Red"],["#1e6fff","Blue"],["#12a36b","Green"],["#8a4dff","Violet"],["#e8892b","Amber"]];
+  const exp=()=>{const b=new Blob([JSON.stringify({app:"marvel-tracker",version:2,exported:new Date().toISOString(),progress:p,custom,theme:cfg.theme,accent:cfg.accent},null,2)],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="marvel-watch-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);say("Exported watch history")};
+  const imp=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d.progress!=="object"||d.progress===null)throw 0;
+    setP(d.progress);if(Array.isArray(d.custom))setCustom(d.custom.filter(x=>typeof x==="string"));say("Imported watch history")}catch(x){say("Import failed: not a valid export file")}};r.readAsText(f);e.target.value=""};
+  return <div className="wrap page"><Head t="Settings" sub="Appearance, data and TMDB connection."/>
+    <div className="two">
+    <div className="panel"><h3>Theme</h3><div className="chips">{["dark","light"].map(t=><button key={t} className={"chip"+(cfg.theme===t?" on":"")} onClick={()=>setCfg(c=>({...c,theme:t}))}>{t[0].toUpperCase()+t.slice(1)}</button>)}</div>
+      <h3 style={{marginTop:20}}>Accent color</h3><div className="sw">{ACC.map(([c,n])=><button key={c} title={n} aria-label={n} className={cfg.accent===c?"on":""} style={{background:c}} onClick={()=>setCfg(x=>({...x,accent:c}))}/>)}</div></div>
+    <div className="panel"><h3>TMDB API key (v3)</h3><p>Free at themoviedb.org → Settings → API. Stored only in this browser. Without a key, the app still searches Wikipedia for film and series poster images.</p>
+      <input type="text" style={{width:"100%"}} placeholder="Paste API key" value={k} onChange={e=>setK(e.target.value.trim())}/>
+      <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><button className="btn" onClick={()=>{setCfg(c=>({...c,key:k}));say(k?"Key saved — loading metadata":"Key cleared")}}>Save key</button>
+        <button className="btn alt" onClick={()=>{refresh();say("Retrying missing titles")}}>Retry missing</button></div>
+      <p style={{marginTop:10}}>{st.busy?`Loading… ${st.done}/${st.total}`:st.err?"⚠ "+st.err:cfg.key?"Metadata ready.":"No key set — automatic poster fallback is active."} Ratings shown are TMDB ratings (TMDB does not provide IMDb ratings).</p></div>
+    <div className="panel"><h3>Export / import</h3><p>Back up or move your watch history, ratings, notes, favorites and custom order.</p>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn" onClick={exp}>Export JSON</button><label className="btn alt" style={{cursor:"pointer"}}>Import JSON<input type="file" accept="application/json,.json" hidden onChange={imp}/></label></div></div>
+    <ImageTools/>
+    <div className="panel"><h3>Danger zone</h3><p>Erase all watched progress, ratings, notes, favorites and your custom order.</p><button className="btn" onClick={reset}>Reset progress…</button></div></div></div>;
+}
+
+/* ============ ACCOUNT / CLOUD SYNC ============ */
+function AccountUI({user,open,setOpen,onLogout,onAuth}){
+ const [mode,setMode]=useState("login"),[username,setUsername]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const submit=async()=>{setError("");setBusy(true);try{await onAuth(mode,username.trim(),password);setOpen(false);setPassword("");}catch(e){setError(e.message||"Something went wrong")}finally{setBusy(false)}};
+ return <><button className="account-fab" onClick={()=>user?onLogout():setOpen(true)}>{user?user.username+" · Log out":"Log in / Sign up"}</button>
+ {open&&!user&&<div className="auth-backdrop" onClick={()=>setOpen(false)}><div className="auth-card" onClick={e=>e.stopPropagation()}>
+ <h2>{mode==="login"?"WELCOME BACK":"CREATE ACCOUNT"}</h2><p>{mode==="login"?"Log in to load your personal Marvel archive.":"Choose a username and password. No email required."}</p>
+ <label>Username</label><input autoComplete="username" maxLength="24" value={username} onChange={e=>setUsername(e.target.value)} placeholder="e.g. deni2009"/>
+ <label>Password</label><input autoComplete={mode==="login"?"current-password":"new-password"} type="password" minLength="8" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" onKeyDown={e=>e.key==="Enter"&&submit()}/>
+ <p className="auth-error">{error}</p><div className="auth-actions"><button className="btn" disabled={busy||!username.trim()||password.length<8} onClick={submit}>{busy?"Please wait…":mode==="login"?"Log in":"Sign up"}</button><button className="btn alt" onClick={()=>{setMode(mode==="login"?"register":"login");setError("")}}>{mode==="login"?"Create account":"I have an account"}</button></div>
+ <p style={{fontSize:11,marginTop:16}}>Your password is stored as a secure hash. Passwords cannot be recovered automatically because no email address is collected.</p>
+ </div></div>}</>;
+}
+
+/* ============ APP ============ */
+const NAV=[["dash","Dashboard","◈"],["movies","All Movies","🎬"],["tv","TV Shows","📺"],["order","Watch Order","☰"],["timeline","MCU Timeline","⟷"],["chars","Marvel Characters","☻"],["phases","Marvel Phases","❖"],["infinity","Infinity Saga","∞"],["multiverse","Multiverse Saga","✦"],["doom","Avengers: Doomsday Checklist","⚡"],["watchlist","My Watchlist","★"],["favs","Favorites","♥"],["stats","Statistics","▤"],["settings","Settings","⚙"]];
+function App(){
+  const [user,setUser]=useState(null),[authOpen,setAuthOpen]=useState(false),[cloudReady,setCloudReady]=useState(false);
+  const cloudAuth=async(mode,username,password)=>{
+    const r=await fetch("/api/"+(mode==="register"?"register":"login"),{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username,password})});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Login failed");
+    setUser(d.user);const data=await fetch("/api/data",{credentials:"same-origin"}).then(x=>x.json());
+    if(data.progress)setP(data.progress);if(data.custom)setCustom(data.custom);if(data.settings)setCfg(c=>({...c,...data.settings}));setCloudReady(true);
+  };
+  const cloudLogout=async()=>{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});setUser(null);setCloudReady(false);say("Logged out")};
+  useEffect(()=>{fetch("/api/me",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(async d=>{if(d&&d.user){setUser(d.user);const v=await fetch("/api/data",{credentials:"same-origin"}).then(x=>x.json());if(v.progress)setP(v.progress);if(v.custom)setCustom(v.custom);if(v.settings)setCfg(c=>({...c,...v.settings}));}setCloudReady(true)}).catch(()=>setCloudReady(true));},[]);
+  const [p,setP]=useState(()=>{const v2=ls.get("mcu_progress_v2",null);if(v2)return v2;const o=ls.get("mcu_progress_v1",{}),n={};Object.entries(o).forEach(([id,r])=>{if(OLD[id])n[OLD[id]]={...r}});return n});
+  useEffect(()=>ls.set("mcu_progress_v2",p),[p]);
+  const [cfg,setCfg]=useState(()=>({theme:"dark",accent:"#B5121B",key:ls.get("mcu_tmdb_key","")||"",...ls.get("mcu_settings_v1",{})}));
+  useEffect(()=>{ls.set("mcu_settings_v1",cfg);document.documentElement.dataset.theme=cfg.theme;document.documentElement.style.setProperty("--red",cfg.accent)},[cfg]);
+  const [custom,setCustom]=useState(()=>ls.get("mcu_custom_v1",J)); useEffect(()=>ls.set("mcu_custom_v1",custom),[custom]);
+  useEffect(()=>{if(!user||!cloudReady)return;const t=setTimeout(()=>{fetch("/api/data",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({progress:p,custom,settings:{theme:cfg.theme,accent:cfg.accent}})}).catch(()=>say("Неуспешна синхронизация"));},500);return()=>clearTimeout(t)},[p,custom,cfg.theme,cfg.accent,user,cloudReady]);
+  const {meta,st,refresh,reloadAll}=useMeta(cfg.key);
+  const wiki=useWiki(true);
+  const [page,setPage]=useState(()=>{const h=location.hash.replace("#/","");return NAV.some(n=>n[0]===h)?h:"dash"});
+  const [navOpen,setNavOpen]=useState(false),[open,setOpen]=useState(null),[toast,setToast]=useState(""),[celeb,setCeleb]=useState(false);
+  const say=m=>{setToast(m);clearTimeout(say.t);say.t=setTimeout(()=>setToast(""),2200)};
+  const go=pg=>{setPage(pg);location.hash="/"+pg;setNavOpen(false);scrollTo(0,0)};
+  const units=useMemo(()=>ITEMS.flatMap(it=>unitsOf(it,meta)),[meta]);
+  const U=useMemo(()=>Object.fromEntries(units.map(u=>[u.k,u])),[units]);
+  const byItem=useMemo(()=>{const o={};units.forEach(u=>(o[u.it.k]=o[u.it.k]||[]).push(u));return o},[units]);
+  const uOf=it=>byItem[it.k]||[];
+  const isW=k=>!!(p[k]&&p[k].watched), allW=it=>uOf(it).length>0&&uOf(it).every(u=>isW(u.k));
+  const patch=(k,o)=>setP(x=>({...x,[k]:{...x[k],...o}}));
+  const tog=k=>setP(x=>{const c=x[k]||{},val=!c.watched,nx={...x,[k]:{...c,watched:val,at:val?Date.now():null}};
+    if(!val) Object.keys(nx).forEach(z=>{if(z.startsWith("e:"+k+":"))delete nx[z]}); return nx});
+  const toggle=(k,msg)=>{tog(k);if(msg)say(msg)};
+  const toggleFav=k=>patch(k,{fav:!(p[k]&&p[k].fav)});
+  const epW=(k,n)=>!!(p["e:"+k+":"+n]&&p["e:"+k+":"+n].watched);
+  const toggleEp=(u,nums,n)=>setP(x=>{const uw=!!(x[u.k]&&x[u.k].watched),s={};nums.forEach(e=>s[e]=uw||!!(x["e:"+u.k+":"+e]&&x["e:"+u.k+":"+e].watched));s[n]=!s[n];
+    const all=nums.every(e=>s[e]),nx={...x};nums.forEach(e=>nx["e:"+u.k+":"+e]={watched:s[e]});nx[u.k]={...x[u.k],watched:all,at:all?((x[u.k]&&x[u.k].at)||Date.now()):null};return nx});
+  const reset=()=>{if(confirm("Reset ALL watched progress, ratings, notes, favorites and custom order? This cannot be undone.")){setP({});setCustom(J);say("Progress reset")}};
+  const jun=useMemo(()=>J.map(k=>U[k]).filter(Boolean),[U]);
+  const unlocked=jun.length>0&&jun.every(u=>isW(u.k)); const prev=React.useRef(unlocked);
+  useEffect(()=>{if(unlocked&&!prev.current){setCeleb(true);setTimeout(()=>setCeleb(false),4200)}prev.current=unlocked},[unlocked]);
+  const stats=useMemo(()=>{
+    const wu=units.filter(u=>isW(u.k)),mw=wu.filter(u=>!u.it.tv).length;
+    const sw=ITEMS.filter(it=>it.tv&&allW(it)).length;
+    let eps=0,mins=0;
+    units.filter(u=>u.it.tv).forEach(u=>{const fl=Object.keys(p).filter(z=>z.startsWith("e:"+u.k+":")&&p[z].watched).length,m=meta[u.it.k]||{};
+      const c=isW(u.k)?((m.seasons&&m.seasons[u.n-1]&&m.seasons[u.n-1].eps)||fl):fl;eps+=c;mins+=c*(m.epr||0)});
+    wu.filter(u=>!u.it.tv).forEach(u=>mins+=(meta[u.it.k]||{}).rt||0);
+    const rs=ITEMS.map(i=>(p[i.k]||{}).rating).filter(Boolean),fc={};wu.forEach(u=>{fc[u.it.fr[0]]=(fc[u.it.fr[0]]||0)+1});
+    const top=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0];
+    return {mw,sw,eps,hours:Math.round(mins/6)/10,avg:rs.length?(rs.reduce((a,b)=>a+b,0)/rs.length).toFixed(1):"",top:top?top[0]:""};
+  },[p,units,meta]);
+  const ctx={p,setP,cfg,setCfg,meta,st,refresh,reloadAll,wiki,units,U,items:ITEMS,uOf,isW,allW,patch,tog,toggle,toggleFav,epW,toggleEp,custom,setCustom,openItem:setOpen,go,say,reset,jun,stats};
+  const PAGES={dash:<Dashboard/>,movies:<Movies/>,tv:<TVShows/>,order:<Order/>,timeline:<Timeline/>,chars:<Characters/>,
+    phases:<Phases key="p" phs={[1,2,3,4,5,6]} tabs title="Marvel Phases" sub="Pick a phase to see its titles in release order with your completion."/>,
+    infinity:<Phases key="i" phs={[1,2,3]} title="Infinity Saga" sub="Phases 1–3, tracked on their own."/>,
+    multiverse:<Phases key="m" phs={[4,5,6]} title="Multiverse Saga" sub="Phases 4–6, tracked separately from the Infinity Saga."/>,
+    doom:<Doomsday/>,watchlist:<Watchlist/>,favs:<Favorites/>,stats:<Stats/>,settings:<Settings/>};
+  const ot=open&&IT[open];
+  return <S.Provider value={ctx}><div className="app">
+    <aside className={"side"+(navOpen?" open":"")}><div className="logo"><b>MARVEL</b>WATCHLIST</div>
+      {NAV.map(([id,t,ic])=><a key={id} className={page===id?"on":""} onClick={()=>go(id)} role="button" tabIndex={0} onKeyDown={e=>e.key==="Enter"&&go(id)}><span>{ic}</span>{t}</a>)}</aside>
+    <div className={"scrim"+(navOpen?" open":"")} onClick={()=>setNavOpen(false)}/>
+    <div className="main"><div className="mtop"><div className="logo"><b>MARVEL</b>WATCHLIST</div><button className="btn alt" onClick={()=>setNavOpen(o=>!o)} aria-label="Menu">☰ Menu</button></div>{PAGES[page]}</div>
+    {ot&&<ItemModal it={ot} onClose={()=>setOpen(null)}/>}
+    {celeb&&<div className="celeb">{Array.from({length:56},(_,i)=>{const a=i/56*6.283,d=140+Math.random()*340;return <i key={i} style={{"--dx":Math.cos(a)*d+"px","--dy":Math.sin(a)*d+"px",animationDelay:Math.random()*.4+"s",background:i%3?"var(--red2)":"#f5c542"}}/>})}<h2>DOOMSDAY AWAITS</h2></div>}
+    {toast&&<div className="toast">{toast}</div>}
+    <AccountUI user={user} open={authOpen} setOpen={setAuthOpen} onLogout={cloudLogout} onAuth={cloudAuth}/>
+  </div></S.Provider>;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

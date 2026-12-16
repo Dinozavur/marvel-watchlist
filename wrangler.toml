@@ -1,0 +1,8 @@
+name = "marvel-watchlist"
+compatibility_date = "2026-12-16"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "marvel-watchlist"
+database_id = "PASTE_DATABASE_ID_HERE"
