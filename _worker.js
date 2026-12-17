@@ -113,6 +113,11 @@ async function handleTMDB(request, env) {
   });
 }
 export default {
+  const url = new URL(request.url);
+
+  if (url.pathname === "/api/tmdb") {
+    return handleTMDB(request, env);
+  }
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
