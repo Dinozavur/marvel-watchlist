@@ -68,88 +68,76 @@ async function api(request, env, path) {
   }
   return json({error:"Not found"},404);
 }
-
-
-async function handleTMDB(request, env) {
+// Public, read-only TMDB proxy. The v3 key is never sent to the browser.
+async function handleTMDB(request, env, ctx) {
+  if (request.method !== "GET") return json({error:"Method not allowed."},405,{Allow:"GET"});
   const url = new URL(request.url);
-
-  // Only allow GET requests
-  if (request.method !== "GET") {
-    return new Response("Method not allowed", { status: 405 });
+  const path = url.searchParams.get("path") || "";
+  let allowed;
+  if (/^\/search\/(movie|tv|person)$/.test(path)) {
+    allowed = new Set(["query","year","first_air_date_year"]);
+    const query = url.searchParams.get("query") || "";
+    if (!query.trim() || query.length > 200) return json({error:"Invalid search query."},400);
+  } else if (/^\/(movie|tv)\/[1-9]\d{0,11}$/.test(path)) {
+    allowed = new Set(["append_to_response"]);
+    if (url.searchParams.has("append_to_response") && url.searchParams.get("append_to_response") !== "credits") return json({error:"Unsupported TMDB expansion."},400);
+  } else if (/^\/(movie|tv|person)\/[1-9]\d{0,11}\/images$/.test(path)) {
+    allowed = new Set(["include_image_language"]);
+    if (url.searchParams.has("include_image_language") && url.searchParams.get("include_image_language") !== "en,null") return json({error:"Unsupported image language."},400);
+  } else if (/^\/tv\/[1-9]\d{0,11}\/season\/\d{1,4}$/.test(path)) {
+    allowed = new Set();
+  } else {
+    return json({error:"Invalid TMDB endpoint."},400);
   }
-
-  // Read the TMDB endpoint from the URL
-  const endpoint = url.searchParams.get("path");
-
-  if (!endpoint || !/^\/(movie|tv|search|discover|person|genre)\//.test(endpoint)) {
-    return Response.json({ error: "Invalid TMDB endpoint" }, { status: 400 });
+  const params = new URLSearchParams();
+  for (const [key,value] of url.searchParams) {
+    if (key === "path") continue;
+    if (!allowed.has(key) || params.has(key)) return json({error:"Unsupported TMDB parameter."},400);
+    if ((key === "year" || key === "first_air_date_year") && !/^\d{4}$/.test(value)) return json({error:"Invalid year."},400);
+    params.set(key,value);
   }
-
-  if (!env.TMDB_API_KEY) {
-    return Response.json({ error: "TMDB API key is not configured" }, { status: 500 });
+  const secret = typeof env.TMDB_API_KEY === "string" ? env.TMDB_API_KEY.trim() : "";
+  if (!secret) return json({error:"TMDB_API_KEY is not configured in Cloudflare."},503);
+  params.sort();
+  // The cache key contains only public parameters, never the secret or cookies.
+  const cacheUrl = new URL("/api/tmdb",url.origin);
+  cacheUrl.search = params.toString();
+  cacheUrl.searchParams.set("path",path);
+  const cacheKey = new Request(cacheUrl.toString());
+  const cache = globalThis.caches?.default;
+  if (cache) {
+    try { const hit = await cache.match(cacheKey); if (hit) return hit; } catch (_) {}
   }
-
-  const tmdbUrl = new URL("https://api.themoviedb.org/3" + endpoint);
-
-  // Forward all query parameters except the internal path parameter
-  for (const [key, value] of url.searchParams) {
-    if (key !== "path") {
-      tmdbUrl.searchParams.set(key, value);
-    }
+  const upstream = new URL("https://api.themoviedb.org/3"+path);
+  upstream.search = params.toString();
+  upstream.searchParams.set("api_key",secret);
+  let response;
+  try { response = await fetch(upstream.toString(),{headers:{Accept:"application/json"},redirect:"error"}); }
+  catch (_) { return json({error:"Could not reach TMDB."},502); }
+  if (!response.ok) {
+    const headers = {};
+    const retry = response.headers.get("Retry-After");
+    if (retry) headers["Retry-After"] = retry;
+    const message = response.status === 401 ? "TMDB authentication failed." : response.status === 429 ? "TMDB rate limit reached." : "TMDB request failed.";
+    return json({error:message},response.status,headers);
   }
-
-  tmdbUrl.searchParams.set("api_key", env.TMDB_API_KEY);
-
-  const response = await fetch(tmdbUrl.toString(), {
-    headers: { "Accept": "application/json" }
-  });
-
-  return new Response(response.body, {
-    status: response.status,
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=3600"
-    }
-  });
+  const result = new Response(response.body,{status:response.status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"}});
+  if (cache && ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey,result.clone()).catch(()=>{}));
+  return result;
 }
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-
     if (url.pathname === "/api/tmdb") {
-      try {
-        return await handleTMDB(request, env);
-      } catch (e) {
-        return json({ error: "TMDB proxy error." }, 502);
-      }
+      try { return await handleTMDB(request,env,ctx); } catch (_) { return json({error:"TMDB proxy error."},502); }
     }
-
     if (url.pathname.startsWith("/api/")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, {
-          status: 204,
-          headers: { "Allow": "GET, POST, PUT, OPTIONS" }
-        });
-      }
-
-      try {
-        return await api(request, env, url.pathname);
-      } catch (e) {
-        return json({ error: "Internal server error." }, 500);
-      }
+      if (request.method === "OPTIONS") return new Response(null,{status:204,headers:{"Allow":"GET, POST, PUT, OPTIONS"}});
+      try { return await api(request,env,url.pathname); } catch(e) { return json({error:"Internal server error."},500); }
     }
-
     const response = await env.ASSETS.fetch(request);
-    const h = new Headers(response.headers);
-
-    h.set("X-Content-Type-Options", "nosniff");
-    h.set("Referrer-Policy", "strict-origin-when-cross-origin");
-    h.set("X-Frame-Options", "DENY");
-
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: h
-    });
+    const h = new Headers(response.headers); h.set("X-Content-Type-Options","nosniff"); h.set("Referrer-Policy","strict-origin-when-cross-origin"); h.set("X-Frame-Options","DENY");
+    return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h});
   }
 };

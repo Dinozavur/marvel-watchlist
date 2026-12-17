@@ -182,7 +182,22 @@ textarea{width:100%;min-height:90px;resize:vertical}
 <script type="text/babel">
 const { useState, useEffect, useMemo, useContext, createContext } = React;
 const S = createContext();
-const API = "/api/tmdb?path=", IMG = "https://image.tmdb.org/t/p/";
+const API = "/api/tmdb", IMG = "https://image.tmdb.org/t/p/";
+async function tmdb(path, qs="") {
+  const [endpoint, query=""] = path.split("?");
+  const params = new URLSearchParams(query);
+  for (const [k,v] of new URLSearchParams(qs)) params.set(k,v);
+  params.set("path",endpoint);
+  const response = await fetch(`${API}?${params.toString()}`);
+  const data = await response.json().catch(()=>null);
+  if(!response.ok || !data) {
+    const message = response.status===401 ? "TMDB authentication failed — contact the site administrator." :
+      response.status===429 ? "TMDB rate limit reached. Retry in a moment." :
+      data?.error || `TMDB request failed (${response.status})`;
+    throw new Error(message);
+  }
+  return data;
+}
 const ls = {
   get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
   set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -327,15 +342,15 @@ const CH=[
 ];
 
 /* ============ HOOKS ============ */
-function useMeta(key){
-  const [meta,setMeta]=useState(()=>ls.get("mcu_meta_v2",{}));
+function useMeta(){
+  const [meta,setMeta]=useState(()=>Object.fromEntries(Object.entries(ls.get("mcu_meta_v2",{})||{}).filter(([,v])=>v&&v.tid&&!v.miss)));
   const [st,setSt]=useState({busy:false,err:"",done:0,total:0});
   const [tick,setTick]=useState(0);
   useEffect(()=>ls.set("mcu_meta_v2",meta),[meta]);
   useEffect(()=>{
-    if(!key) return; const todo=ITEMS.filter(it=>!meta[it.k]); if(!todo.length) return;
+    const todo=ITEMS.filter(it=>!meta[it.k]); if(!todo.length) return;
     let dead=false,i=0,done=0; setSt({busy:true,err:"",done:0,total:todo.length});
-    const api=(path,qs)=>fetch(`${API}${path}?api_key=${encodeURIComponent(key)}${qs||""}`).then(r=>{if(!r.ok)throw new Error(r.status===401?"Invalid TMDB API key":"TMDB request failed ("+r.status+")");return r.json()});
+    const api=tmdb;
     const one=async it=>{
       const kind=it.tv?"tv":"movie";
       const sr=await api("/search/"+kind,`&query=${encodeURIComponent(it.title.replace("*",""))}&${it.tv?"first_air_date_year":"year"}=${it.year}`);
@@ -352,71 +367,34 @@ function useMeta(key){
       try{const v=await one(it); if(dead) return; setMeta(o=>({...o,[it.k]:v}));}
       catch(e){dead=true;setSt(s=>({...s,busy:false,err:e.message==="Failed to fetch"?"Could not reach TMDB (network error)":e.message}));return}
       setSt(s=>({...s,done:++done}));}};
-    Promise.all([worker(),worker(),worker(),worker()]).then(()=>{if(!dead)setSt(s=>({...s,busy:false}))});
+    Promise.all([worker(),worker()]).then(()=>{if(!dead)setSt(s=>({...s,busy:false}))});
     return()=>{dead=true};
-  },[key,tick]);
+  },[tick]);
   const refresh=()=>{setMeta(o=>Object.fromEntries(Object.entries(o).filter(([,v])=>!v.miss)));setTick(t=>t+1)};
   const reloadAll=()=>{ls.set("mcu_imgs_v1",{});ls.set("mcu_eps_v2",{});setMeta({});setTick(t=>t+1)};
   return {meta,st,refresh,reloadAll};
 }
-function usePeople(key,on){
+function usePeople(on){
   const K="mcu_ppl_v2",[pp,setPp]=useState(()=>ls.get(K,{}));
   useEffect(()=>{
-    if(!key||!on) return; let dead=false;
-    const j=u=>fetch(`${API}${u}${u.includes("?")?"&":"?"}api_key=${encodeURIComponent(key)}`).then(r=>{if(!r.ok)throw 0;return r.json()});
+    if(!on) return; let dead=false;
+    const j=tmdb;
     (async()=>{for(const c of CH){ if(pp[c.k]!==undefined) continue;
       try{const r=await j(`/search/person?query=${encodeURIComponent(c.actor)}`),pr=r.results&&r.results[0];let path=pr?pr.profile_path:"";
         if(c.alt&&pr){const ps=(await j(`/person/${pr.id}/images`)).profiles||[];path=(ps[1]||ps[0]||{}).file_path||path}  // second photo so a shared actor never reuses the same image
         if(dead) return; setPp(o=>{const n={...ls.get(K,{}),...o,[c.k]:{p:path||""}};ls.set(K,n);return n});}catch(e){return}}})();
     return()=>{dead=true};
-  },[key,on]);
+  },[on]);
   return pp;
 }
 function Team({c}){
-  const {cfg}=useContext(S),K="mcu_ppl_v2",[m,setM]=useState(()=>ls.get(K,{}));
-  useEffect(()=>{if(!cfg.key)return;let dead=false;
+  const K="mcu_ppl_v2",[m,setM]=useState(()=>ls.get(K,{}));
+  useEffect(()=>{let dead=false;
     (async()=>{for(const [,a] of c.team){const k="x:"+a;if(m[k]!==undefined)continue;
-      try{const r=await fetch(`${API}/search/person?api_key=${encodeURIComponent(cfg.key)}&query=${encodeURIComponent(a)}`).then(x=>x.json());
+      try{const r=await tmdb(`/search/person?query=${encodeURIComponent(a)}`);
         if(dead)return;setM(o=>{const n={...ls.get(K,{}),...o,[k]:{p:(r.results&&r.results[0]&&r.results[0].profile_path)||""}};ls.set(K,n);return n})}catch(e){return}}})();
-    return()=>{dead=true}},[c.k,cfg.key]);
+    return()=>{dead=true}},[c.k]);
   return <div className="gal">{c.team.map(([r,a])=><div key={a}><Img path={m["x:"+a]&&m["x:"+a].p} sizes={["w185"]} ar="2/3" alt={a} fb={<><b>{r}</b><small>{a}</small></>}/><small className="cap">{r} — {a}</small></div>)}</div>;
-}
-/* Keyless artwork fallback: fetches relevant film/series page thumbnails from Wikipedia.
-   TMDB remains the preferred source when an API key is configured. */
-function useWiki(on){
-  const K="mcu_wiki_v3",[w,setW]=useState(()=>ls.get(K,{}));
-  useEffect(()=>{
-    if(!on) return; let dead=false,i=0;
-    // Retry old empty results; only successful image URLs are cached.
-    const valid=Object.fromEntries(Object.entries(w).filter(([,v])=>typeof v==="string"&&/^https?:\/\//i.test(v)));
-    if(Object.keys(valid).length!==Object.keys(w).length){setW(valid);ls.set(K,valid)}
-    const todo=ITEMS.filter(it=>!valid[it.k]);
-    const norm=x=>(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
-    const blocked=/\b(comic|character|video game|soundtrack|album|list of|season|episode)\b/i;
-    const one=async it=>{
-      const name=it.title.replace(/\*$/,""),needle=norm(name);
-      const queries=[`${name} ${it.year} ${it.tv?"television series":"film"}`,`${name} Marvel ${it.tv?"TV series":"movie"}`];
-      for(const query of queries){
-        const searchUrl=`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srnamespace=0&srlimit=12&format=json&origin=*`;
-        const sr=await fetch(searchUrl).then(r=>{if(!r.ok)throw Error("Wikipedia search failed");return r.json()});
-        const hits=(sr.query?.search||[]).filter(x=>!blocked.test(x.title));
-        const score=x=>{const t=norm(x.title),snippet=norm(x.snippet);let n=0;if(t===needle)n+=120;if(t.startsWith(needle))n+=85;if(t.includes(needle))n+=60;if(t.includes(String(it.year)))n+=35;if(snippet.includes(String(it.year)))n+=12;if(/film|movie|television series|tv series/.test(t))n+=10;return n};
-        hits.sort((a,b)=>score(b)-score(a));
-        for(const hit of hits.slice(0,5)){
-          if(score(hit)<50) continue;
-          const pageUrl=`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(hit.title)}&prop=pageimages&piprop=thumbnail&pithumbsize=700&format=json&origin=*`;
-          const data=await fetch(pageUrl).then(r=>{if(!r.ok)throw Error("Wikipedia image lookup failed");return r.json()});
-          const pages=Object.values(data.query?.pages||{}),src=pages.find(x=>x.thumbnail?.source)?.thumbnail?.source;
-          if(src) return src;
-        }
-      }
-      return "";
-    };
-    const worker=async()=>{while(!dead&&i<todo.length){const it=todo[i++];try{const url=await one(it);if(dead)return;if(url)setW(o=>{const n={...o,[it.k]:url};ls.set(K,n);return n})}catch(e){/* Leave uncached so the next visit can retry. */}}};
-    Promise.all([worker(),worker(),worker()]);
-    return()=>{dead=true};
-  },[on]);
-  return w;
 }
 function useCountdown(){
   const [n,setN]=useState(Date.now());
@@ -439,8 +417,8 @@ function Img({path,sizes,sz,alt,ar,fit,fb,cls}){
       :<div className="fb">{fb}</div>}</div>;
 }
 function Poster({it,n,children,size="w342"}){
-  const {meta,wiki}=useContext(S); const m=meta[it.k]||{};
-  const path=(n&&m.seasons&&m.seasons[n-1]&&m.seasons[n-1].poster)||m.poster||wiki[it.k]||"";
+  const {meta}=useContext(S); const m=meta[it.k]||{};
+  const path=(n&&m.seasons&&m.seasons[n-1]&&m.seasons[n-1].poster)||m.poster||"";
   return <div className="pw"><Img path={path} sizes={size==="w500"?["w500","w780"]:["w342","w500"]} sz="(max-width:520px) 45vw,230px" alt={it.title+" poster"} fb={<><b>{it.title}</b><small>{it.year}</small></>}/>{children}</div>;
 }
 function Tile({it,u,lg}){
@@ -470,7 +448,7 @@ function Card({it,u,i}){
       <div className="meta"><span className={"tag"+(it.tv?" tv":"")}>{it.tv?"TV Series":"Movie"}</span><span>{it.year}</span>
         <span>· {it.tv?(show?us.length+" season"+(us.length>1?"s":""):(m.seasons&&m.seasons[u.n-1]?m.seasons[u.n-1].eps+" episodes":"")):hm(m.rt)}</span>
         {m.rate?<span>· TMDB ★{m.rate}</span>:null}</div>
-      <p>{m.ov||"Add a TMDB API key in Settings to load the synopsis, cast and runtime."}</p>
+      <p>{m.ov||"TMDB information is not available yet."}</p>
       {ex.rating?<div className="rate">★ {ex.rating}/10 {ex.note?"· 📝":""}</div>:null}
       {show&&<div className="rate" style={{color:"var(--mut)"}}>{nw}/{us.length} seasons watched</div>}
       <div className="acts">
@@ -509,10 +487,11 @@ function Season({u}){
   const m=meta[u.it.k]||{}, w=isW(u.k);
   useEffect(()=>{ if(!open||eps) return; const ck="mcu_eps_v2", c=ls.get(ck,{});
     if(c[u.k]){setEps(c[u.k]);return}
-    if(!cfg.key||!m.tid){setErr("Add a TMDB API key in Settings to load episode lists.");return}
-    fetch(`${API}/tv/${m.tid}/season/${u.n}?api_key=${encodeURIComponent(cfg.key)}`).then(r=>{if(!r.ok)throw new Error("TMDB error "+r.status);return r.json()})
+    if(!m.tid){setErr("Waiting for TMDB series information. Retry missing titles in Settings if needed.");return}
+    setErr("");
+    tmdb(`/tv/${m.tid}/season/${u.n}`)
       .then(d=>{const e=(d.episodes||[]).map(x=>({n:x.episode_number,name:x.name,rt:x.runtime,air:x.air_date,still:x.still_path}));const cc=ls.get(ck,{});cc[u.k]=e;ls.set(ck,cc);setEps(e)}).catch(e=>setErr(e.message==="Failed to fetch"?"Network error loading episodes":e.message));
-  },[open]);
+  },[open,m.tid,u.n]);
   const nums=eps?eps.map(e=>e.n):[];
   return <div className="ssn"><div>
     <div style={{width:38,flex:"none"}}><Poster it={u.it} n={u.n}/></div><button className={"chk"+(w?" on":"")} onClick={()=>tog(u.k)} aria-label="Toggle season">✓</button>
@@ -535,16 +514,15 @@ function Lightbox({list,i,setI,onClose,wide}){
 function Gallery({it}){
   const {meta,cfg}=useContext(S),m=meta[it.k]||{};
   const [d,setD]=useState(null),[err,setErr]=useState(""),[tab,setTab]=useState("posters"),[lb,setLb]=useState(-1);
-  useEffect(()=>{setD(null);setErr("");if(!m.tid||!cfg.key)return;const ck="mcu_imgs_v1",c=ls.get(ck,{});
+  useEffect(()=>{setD(null);setErr("");if(!m.tid)return;const ck="mcu_imgs_v1",c=ls.get(ck,{});
     if(c[it.k]){setD(c[it.k]);return}
-    fetch(`${API}/${it.tv?"tv":"movie"}/${m.tid}/images?api_key=${encodeURIComponent(cfg.key)}&include_image_language=en,null`).then(r=>{if(!r.ok)throw new Error("TMDB error "+r.status);return r.json()})
+    tmdb(`/${it.tv?"tv":"movie"}/${m.tid}/images`,"include_image_language=en,null")
       .then(x=>{const f=a=>(a||[]).slice(0,24).map(i=>({p:i.file_path,w:i.width,h:i.height}));const o={posters:f(x.posters),backdrops:f(x.backdrops),logos:f(x.logos)};
         const cc=ls.get(ck,{});cc[it.k]=o;ls.set(ck,cc);setD(o)}).catch(e=>setErr(e.message==="Failed to fetch"?"Network error loading gallery":e.message));
-  },[it.k,m.tid,cfg.key]);
+  },[it.k,m.tid]);
   const tabs=[["posters","Posters"],["backdrops","Backdrops"],["logos","Logos & promo art"]].concat(it.tv?[["seasons","Season posters"]]:[]);
   const list=tab==="seasons"?(m.seasons||[]).filter(z=>z.poster).map(z=>({p:z.poster,l:"Season "+z.n})):((d&&d[tab])||[]);
   const tall=tab==="posters"||tab==="seasons";
-  if(!cfg.key) return <p className="empty">Add a TMDB API key in Settings to load the image gallery.</p>;
   if(!m.tid) return <p className="empty">{m.miss?"No TMDB match, so no gallery.":"Loading TMDB data…"}</p>;
   return <div><div className="chips" style={{marginBottom:12}}>{tabs.map(([k,t])=><button key={k} className={"chip"+(tab===k?" on":"")} onClick={()=>setTab(k)}>{t}</button>)}</div>
     {err?<p className="empty">{err}</p>:!d&&tab!=="seasons"?<p className="empty">Loading images…</p>:!list.length?<p className="empty">TMDB has no images in this category.</p>:
@@ -568,7 +546,7 @@ function ItemModal({it,onClose}){
           {m.dir&&<div>{it.tv?"Created by":"Director"}: <b>{m.dir}</b></div>}
           {m.cast&&m.cast.length>0&&<div>Main cast: <b>{m.cast.join(", ")}</b></div>}
           <div>Franchise: <b>{it.fr.join(", ")}</b></div></div>
-        <p style={{color:"var(--mut)",margin:"12px 0",fontSize:14}}>{m.ov||(m.miss?"TMDB returned no match for this title.":"Add a TMDB API key in Settings to load synopsis, cast and runtime.")}</p>
+        <p style={{color:"var(--mut)",margin:"12px 0",fontSize:14}}>{m.ov||(m.miss?"TMDB returned no match for this title.":"TMDB information is not available yet.")}</p>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
           {!it.tv&&<button className={"btn"+(done?" alt":"")} onClick={()=>tog(it.k)}>{done?"✓ Watched — undo":"Mark as watched"}</button>}
           <button className="btn alt" onClick={()=>toggleFav(it.k)}>{ex.fav?"♥ Favorited":"♡ Add to favorites"}</button></div>
@@ -603,9 +581,8 @@ function Dashboard(){
   return <div className="wrap"><section className="hero">
     <div className="eyebrow">Road to Avengers: Doomsday</div>
     <h1>Your Journey<br/><span>Through The Multiverse</span></h1>
-    {!cfg.key&&<div className="banner"><span>Posters are being found automatically from Wikipedia. For more complete official TMDB artwork, backdrops, cast details, runtimes and episode galleries, add your free TMDB API key in Settings.</span><button className="btn sm" onClick={()=>go("settings")}>Open Settings</button></div>}
     {st.busy&&<div className="banner"><span>Loading TMDB metadata… {st.done}/{st.total}</span></div>}
-    {st.err&&<div className="banner"><span>⚠ {st.err}</span><button className="btn sm" onClick={()=>go("settings")}>Fix in Settings</button></div>}
+    {st.err&&<div className="banner"><span>⚠ {st.err}</span><button className="btn sm" onClick={()=>go("settings")}>Retry in Settings</button></div>}
     <div className="stats">
       <div className="stat"><small>Journey titles</small><div>{total}</div></div><div className="stat"><small>Watched</small><div>{watched}</div></div>
       <div className="stat"><small>Remaining</small><div>{total-watched}</div></div><div className="stat"><small>Completion</small><div>{pct}%</div></div></div>
@@ -678,7 +655,7 @@ function Timeline(){const {items}=useContext(S);
     <p className="sub" style={{marginTop:20}}>Story order is a curated viewing guide. TV shows appear at their first season.</p></div>;
 }
 function Characters(){
-  const {cfg}=useContext(S); const [q,setQ]=useState(""),[sel,setSel]=useState(null); const pp=usePeople(cfg.key,true);
+  const [q,setQ]=useState(""),[sel,setSel]=useState(null); const pp=usePeople(true);
   const l=CH.filter(c=>(c.name+c.actor).toLowerCase().includes(q.toLowerCase()));
   return <div className="wrap page"><Head t="Marvel Characters" sub="TMDB has no character artwork, so each profile shows the performer’s official TMDB profile photo (Doom uses a different photo from Iron Man). Powers, relationships and every appearance are included."/>
     <input type="search" placeholder="Search characters or actors…" value={q} onChange={e=>setQ(e.target.value)} style={{width:"100%",maxWidth:420}}/>
@@ -722,7 +699,7 @@ function Stats(){
   units.forEach(u=>{const a=p[u.k]&&p[u.k].watched&&p[u.k].at;if(a){const d=new Date(a),x=months.find(z=>z.y===d.getFullYear()&&z.m===d.getMonth());if(x)x.n++}});
   const mx=Math.max(1,...months.map(x=>x.n));
   const rec=units.filter(u=>isW(u.k)).sort((a,b)=>(p[b.k].at||0)-(p[a.k].at||0)).slice(0,10);
-  return <div className="wrap page"><Head t="Statistics" sub="Your personal viewing profile. Hours need TMDB runtimes (loaded with an API key)."/>
+  return <div className="wrap page"><Head t="Statistics" sub="Your personal viewing profile. Hours are calculated from TMDB runtimes."/>
     <div className="stats">{[["Movies watched",stats.mw],["Series completed",stats.sw],["Episodes watched",stats.eps],["Viewing hours",stats.hours],["Avg. rating",stats.avg||"—"],["Top franchise",stats.top||"—"]].map(([t,v])=><div className="stat" key={t}><small>{t}</small><div style={{fontSize:typeof v==="string"&&v.length>8?22:40}}>{v}</div></div>)}</div>
     <div className="two"><div className="panel"><h3>Completion by phase</h3>{[1,2,3,4,5,6].map(n=>{const us=units.filter(u=>u.ph===n),w=us.filter(u=>isW(u.k)).length,pc=us.length?Math.round(w/us.length*100):0;
       return <div className="prow" key={n}><span>Phase {n}</span><div className="bar"><i style={{width:pc+"%"}}/></div><span>{pc}%</span></div>})}</div>
@@ -744,10 +721,10 @@ function ImageTools(){
       {rep.broken.length>0&&<p>⚠ Failed to load: {rep.broken.join(", ")}</p>}
       {rep.none.length>0&&<p>No TMDB poster (fallback shown): {rep.none.join(", ")}</p>}
       {!rep.dups.length&&!rep.broken.length&&rep.wp>0&&<p>✓ No duplicate or broken posters.</p>}
-      {rep.wp===0&&<p>No artwork metadata yet — add a TMDB key and let it finish loading.</p>}</div>}</div>;
+      {rep.wp===0&&<p>No artwork metadata yet — retry loading in Settings.</p>}</div>}</div>;
 }
 function Settings(){
-  const {cfg,setCfg,p,setP,custom,setCustom,st,refresh,say,reset}=useContext(S); const [k,setK]=useState(cfg.key);
+  const {cfg,setCfg,p,setP,custom,setCustom,st,refresh,say,reset}=useContext(S);
   const ACC=[["#B5121B","Marvel Red"],["#1e6fff","Blue"],["#12a36b","Green"],["#8a4dff","Violet"],["#e8892b","Amber"]];
   const exp=()=>{const b=new Blob([JSON.stringify({app:"marvel-tracker",version:2,exported:new Date().toISOString(),progress:p,custom,theme:cfg.theme,accent:cfg.accent},null,2)],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="marvel-watch-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);say("Exported watch history")};
@@ -757,11 +734,10 @@ function Settings(){
     <div className="two">
     <div className="panel"><h3>Theme</h3><div className="chips">{["dark","light"].map(t=><button key={t} className={"chip"+(cfg.theme===t?" on":"")} onClick={()=>setCfg(c=>({...c,theme:t}))}>{t[0].toUpperCase()+t.slice(1)}</button>)}</div>
       <h3 style={{marginTop:20}}>Accent color</h3><div className="sw">{ACC.map(([c,n])=><button key={c} title={n} aria-label={n} className={cfg.accent===c?"on":""} style={{background:c}} onClick={()=>setCfg(x=>({...x,accent:c}))}/>)}</div></div>
-    <div className="panel"><h3>TMDB API key (v3)</h3><p>Free at themoviedb.org → Settings → API. Stored only in this browser. Without a key, the app still searches Wikipedia for film and series poster images.</p>
-      <input type="text" style={{width:"100%"}} placeholder="Paste API key" value={k} onChange={e=>setK(e.target.value.trim())}/>
-      <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><button className="btn" onClick={()=>{setCfg(c=>({...c,key:k}));say(k?"Key saved — loading metadata":"Key cleared")}}>Save key</button>
-        <button className="btn alt" onClick={()=>{refresh();say("Retrying missing titles")}}>Retry missing</button></div>
-      <p style={{marginTop:10}}>{st.busy?`Loading… ${st.done}/${st.total}`:st.err?"⚠ "+st.err:cfg.key?"Metadata ready.":"No key set — automatic poster fallback is active."} Ratings shown are TMDB ratings (TMDB does not provide IMDb ratings).</p></div>
+    <div className="panel"><h3>TMDB connection</h3><p>Posters, cast, ratings and other information load automatically through the site's server. No personal API key is required.</p>
+      <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><button className="btn alt" disabled={st.busy} onClick={()=>{refresh();say("Retrying missing titles")}}>Retry missing</button></div>
+      <p style={{marginTop:10}}>{st.busy?`Loading… ${st.done}/${st.total}`:st.err?"⚠ "+st.err:"Automatic loading enabled."} Ratings shown are TMDB ratings (not IMDb ratings).</p>
+      <h3 style={{marginTop:20}}>Credits</h3><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p><a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" style={{color:"var(--red2)"}}><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" style={{width:95,height:"auto"}}/></a></p></div>
     <div className="panel"><h3>Export / import</h3><p>Back up or move your watch history, ratings, notes, favorites and custom order.</p>
       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn" onClick={exp}>Export JSON</button><label className="btn alt" style={{cursor:"pointer"}}>Import JSON<input type="file" accept="application/json,.json" hidden onChange={imp}/></label></div></div>
     <ImageTools/>
@@ -796,12 +772,12 @@ function App(){
   useEffect(()=>{fetch("/api/me",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(async d=>{if(d&&d.user){setUser(d.user);const v=await fetch("/api/data",{credentials:"same-origin"}).then(x=>x.json());if(v.progress)setP(v.progress);if(v.custom)setCustom(v.custom);if(v.settings)setCfg(c=>({...c,...v.settings}));}setCloudReady(true)}).catch(()=>setCloudReady(true));},[]);
   const [p,setP]=useState(()=>{const v2=ls.get("mcu_progress_v2",null);if(v2)return v2;const o=ls.get("mcu_progress_v1",{}),n={};Object.entries(o).forEach(([id,r])=>{if(OLD[id])n[OLD[id]]={...r}});return n});
   useEffect(()=>ls.set("mcu_progress_v2",p),[p]);
-  const [cfg,setCfg]=useState(()=>({theme:"dark",accent:"#B5121B",key:ls.get("mcu_tmdb_key","")||"",...ls.get("mcu_settings_v1",{})}));
+  const [cfg,setCfg]=useState(()=>{const old=ls.get("mcu_settings_v1",{})||{};return {theme:old.theme==="light"?"light":"dark",accent:old.accent||"#B5121B"}});
+  useEffect(()=>{try{localStorage.removeItem("mcu_tmdb_key")}catch(e){}},[]);
   useEffect(()=>{ls.set("mcu_settings_v1",cfg);document.documentElement.dataset.theme=cfg.theme;document.documentElement.style.setProperty("--red",cfg.accent)},[cfg]);
   const [custom,setCustom]=useState(()=>ls.get("mcu_custom_v1",J)); useEffect(()=>ls.set("mcu_custom_v1",custom),[custom]);
   useEffect(()=>{if(!user||!cloudReady)return;const t=setTimeout(()=>{fetch("/api/data",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({progress:p,custom,settings:{theme:cfg.theme,accent:cfg.accent}})}).catch(()=>say("Неуспешна синхронизация"));},500);return()=>clearTimeout(t)},[p,custom,cfg.theme,cfg.accent,user,cloudReady]);
-  const {meta,st,refresh,reloadAll}=useMeta(cfg.key);
-  const wiki=useWiki(true);
+  const {meta,st,refresh,reloadAll}=useMeta();
   const [page,setPage]=useState(()=>{const h=location.hash.replace("#/","");return NAV.some(n=>n[0]===h)?h:"dash"});
   const [navOpen,setNavOpen]=useState(false),[open,setOpen]=useState(null),[toast,setToast]=useState(""),[celeb,setCeleb]=useState(false);
   const say=m=>{setToast(m);clearTimeout(say.t);say.t=setTimeout(()=>setToast(""),2200)};
@@ -834,7 +810,7 @@ function App(){
     const top=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0];
     return {mw,sw,eps,hours:Math.round(mins/6)/10,avg:rs.length?(rs.reduce((a,b)=>a+b,0)/rs.length).toFixed(1):"",top:top?top[0]:""};
   },[p,units,meta]);
-  const ctx={p,setP,cfg,setCfg,meta,st,refresh,reloadAll,wiki,units,U,items:ITEMS,uOf,isW,allW,patch,tog,toggle,toggleFav,epW,toggleEp,custom,setCustom,openItem:setOpen,go,say,reset,jun,stats};
+  const ctx={p,setP,cfg,setCfg,meta,st,refresh,reloadAll,units,U,items:ITEMS,uOf,isW,allW,patch,tog,toggle,toggleFav,epW,toggleEp,custom,setCustom,openItem:setOpen,go,say,reset,jun,stats};
   const PAGES={dash:<Dashboard/>,movies:<Movies/>,tv:<TVShows/>,order:<Order/>,timeline:<Timeline/>,chars:<Characters/>,
     phases:<Phases key="p" phs={[1,2,3,4,5,6]} tabs title="Marvel Phases" sub="Pick a phase to see its titles in release order with your completion."/>,
     infinity:<Phases key="i" phs={[1,2,3]} title="Infinity Saga" sub="Phases 1–3, tracked on their own."/>,
