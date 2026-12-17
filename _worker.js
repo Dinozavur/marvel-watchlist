@@ -113,19 +113,43 @@ async function handleTMDB(request, env) {
   });
 }
 export default {
-  const url = new URL(request.url);
-
-  if (url.pathname === "/api/tmdb") {
-    return handleTMDB(request, env);
-  }
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) {
-      if (request.method === "OPTIONS") return new Response(null,{status:204,headers:{"Allow":"GET, POST, PUT, OPTIONS"}});
-      try { return await api(request,env,url.pathname); } catch(e) { return json({error:"Internal server error."},500); }
+
+    if (url.pathname === "/api/tmdb") {
+      try {
+        return await handleTMDB(request, env);
+      } catch (e) {
+        return json({ error: "TMDB proxy error." }, 502);
+      }
     }
+
+    if (url.pathname.startsWith("/api/")) {
+      if (request.method === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: { "Allow": "GET, POST, PUT, OPTIONS" }
+        });
+      }
+
+      try {
+        return await api(request, env, url.pathname);
+      } catch (e) {
+        return json({ error: "Internal server error." }, 500);
+      }
+    }
+
     const response = await env.ASSETS.fetch(request);
-    const h = new Headers(response.headers); h.set("X-Content-Type-Options","nosniff"); h.set("Referrer-Policy","strict-origin-when-cross-origin"); h.set("X-Frame-Options","DENY");
-    return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h});
+    const h = new Headers(response.headers);
+
+    h.set("X-Content-Type-Options", "nosniff");
+    h.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    h.set("X-Frame-Options", "DENY");
+
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: h
+    });
   }
 };
