@@ -68,6 +68,50 @@ async function api(request, env, path) {
   }
   return json({error:"Not found"},404);
 }
+
+
+async function handleTMDB(request, env) {
+  const url = new URL(request.url);
+
+  // Only allow GET requests
+  if (request.method !== "GET") {
+    return new Response("Method not allowed", { status: 405 });
+  }
+
+  // Read the TMDB endpoint from the URL
+  const endpoint = url.searchParams.get("path");
+
+  if (!endpoint || !/^\/(movie|tv|search|discover|person|genre)\//.test(endpoint)) {
+    return Response.json({ error: "Invalid TMDB endpoint" }, { status: 400 });
+  }
+
+  if (!env.TMDB_API_KEY) {
+    return Response.json({ error: "TMDB API key is not configured" }, { status: 500 });
+  }
+
+  const tmdbUrl = new URL("https://api.themoviedb.org/3" + endpoint);
+
+  // Forward all query parameters except the internal path parameter
+  for (const [key, value] of url.searchParams) {
+    if (key !== "path") {
+      tmdbUrl.searchParams.set(key, value);
+    }
+  }
+
+  tmdbUrl.searchParams.set("api_key", env.TMDB_API_KEY);
+
+  const response = await fetch(tmdbUrl.toString(), {
+    headers: { "Accept": "application/json" }
+  });
+
+  return new Response(response.body, {
+    status: response.status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=3600"
+    }
+  });
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
