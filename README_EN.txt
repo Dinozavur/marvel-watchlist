@@ -14,7 +14,7 @@ SETUP (free plan to start):
 3. Run:
    npx wrangler login
    npx wrangler d1 create marvel-watchlist
-4. Cloudflare will return a database_id. Open wrangler.toml and replace PASTE_DATABASE_ID_HERE with that ID.
+4. Cloudflare returns a database_id. wrangler.toml already contains the production ID — only change it if you create a NEW database.
 5. Create the database tables:
    npx wrangler d1 execute marvel-watchlist --remote --file=schema.sql
 6. Create the Pages project (first time only):
@@ -38,3 +38,11 @@ LIMITATIONS:
 - There is no automatic password recovery because registration does not collect an email address.
 - Existing data stored only in localStorage is not automatically uploaded to the first account. Export it from Settings and import it after logging in; it will then sync to the cloud.
 - Keep your Cloudflare account secure. Never share your password.
+
+TMDB (POSTERS AND METADATA)
+- Posters, cast, ratings, galleries and episodes load automatically through /api/tmdb. Visitors never enter a key.
+- Add the key as a Cloudflare Pages SECRET named TMDB_API_KEY (Production environment) — a v3 API key or a v4 Read Access Token both work.
+  Dashboard: Workers & Pages > marvel-watchlist > Settings > Variables and Secrets  (or: npx wrangler pages secret put TMDB_API_KEY --project-name marvel-watchlist)
+- Secrets only reach NEW deployments. After adding or changing the secret, redeploy (Deployments > ... > Retry deployment, or push a commit).
+- Check the setup at https://YOUR-SITE.pages.dev/api/health  (shows worker version, D1 binding, whether the secret exists, and TMDB's response code — never the key).
+- Then check https://YOUR-SITE.pages.dev/api/tmdb?path=/movie/1726  (Iron Man, must contain poster_path).

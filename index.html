@@ -183,20 +183,31 @@ textarea{width:100%;min-height:90px;resize:vertical}
 const { useState, useEffect, useMemo, useContext, createContext } = React;
 const S = createContext();
 const API = "/api/tmdb", IMG = "https://image.tmdb.org/t/p/";
+// All TMDB traffic goes through the site's own proxy (/api/tmdb). Max 3 requests in flight; 429/5xx/network errors are retried with back-off.
+let _tmdbBusy=0; const _tmdbQ=[];
+const _tmdbSlot=()=>new Promise(r=>{const go=()=>{_tmdbBusy++;r()};_tmdbBusy<3?go():_tmdbQ.push(go)});
+const _tmdbFree=()=>{_tmdbBusy--;const n=_tmdbQ.shift();if(n)n()};
+const _sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function tmdb(path, qs="") {
   const [endpoint, query=""] = path.split("?");
   const params = new URLSearchParams(query);
   for (const [k,v] of new URLSearchParams(qs)) params.set(k,v);
   params.set("path",endpoint);
-  const response = await fetch(`${API}?${params.toString()}`);
-  const data = await response.json().catch(()=>null);
-  if(!response.ok || !data) {
-    const message = response.status===401 ? "TMDB authentication failed — contact the site administrator." :
-      response.status===429 ? "TMDB rate limit reached. Retry in a moment." :
-      data?.error || `TMDB request failed (${response.status})`;
-    throw new Error(message);
+  let last;
+  for (let attempt=0; attempt<4; attempt++) {
+    await _tmdbSlot();
+    let response=null, data=null, netErr=false;
+    try { response = await fetch(`${API}?${params.toString()}`); data = await response.json().catch(()=>null); }
+    catch(e) { netErr=true; } finally { _tmdbFree(); }
+    if (response && response.ok && data) return data;
+    const status = response?response.status:0;
+    if (status===401 || status===503) { const e=new Error(status===401?"TMDB rejected the server's API key — check the TMDB_API_KEY secret (open /api/health).":"TMDB_API_KEY is not configured for this deployment (open /api/health)."); e.fatal=true; throw e; }
+    if (status===404 && !(data&&data.error)) { const e=new Error("The /api/tmdb route was not found — the deployed _worker.js is outdated or missing (open /api/health)."); e.fatal=true; throw e; }
+    last = new Error(data&&data.error || (netErr?"Could not reach the server (network error)":`TMDB request failed (${status})`));
+    if (netErr || status===429 || status>=500) { const ra=response&&+response.headers.get("Retry-After"); await _sleep((ra?ra*1000:700*Math.pow(2,attempt))+Math.random()*250); continue; }
+    throw last;
   }
-  return data;
+  throw last;
 }
 const ls = {
   get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -349,7 +360,7 @@ function useMeta(){
   useEffect(()=>ls.set("mcu_meta_v2",meta),[meta]);
   useEffect(()=>{
     const todo=ITEMS.filter(it=>!meta[it.k]); if(!todo.length) return;
-    let dead=false,i=0,done=0; setSt({busy:true,err:"",done:0,total:todo.length});
+    let dead=false,i=0,done=0,failed=0; setSt({busy:true,err:"",done:0,total:todo.length});
     const api=tmdb;
     const one=async it=>{
       const kind=it.tv?"tv":"movie";
@@ -365,9 +376,9 @@ function useMeta(){
     };
     const worker=async()=>{while(!dead&&i<todo.length){const it=todo[i++];
       try{const v=await one(it); if(dead) return; setMeta(o=>({...o,[it.k]:v}));}
-      catch(e){dead=true;setSt(s=>({...s,busy:false,err:e.message==="Failed to fetch"?"Could not reach TMDB (network error)":e.message}));return}
+      catch(e){ if(e.fatal){dead=true;setSt(s=>({...s,busy:false,err:e.message}));return} failed++; }
       setSt(s=>({...s,done:++done}));}};
-    Promise.all([worker(),worker()]).then(()=>{if(!dead)setSt(s=>({...s,busy:false}))});
+    Promise.all([worker(),worker()]).then(()=>{if(!dead)setSt(s=>({...s,busy:false,err:failed?`${failed} title${failed>1?"s":""} could not be loaded right now — use "Retry missing" in Settings.`:""}))});
     return()=>{dead=true};
   },[tick]);
   const refresh=()=>{setMeta(o=>Object.fromEntries(Object.entries(o).filter(([,v])=>!v.miss)));setTick(t=>t+1)};
@@ -736,7 +747,7 @@ function Settings(){
       <h3 style={{marginTop:20}}>Accent color</h3><div className="sw">{ACC.map(([c,n])=><button key={c} title={n} aria-label={n} className={cfg.accent===c?"on":""} style={{background:c}} onClick={()=>setCfg(x=>({...x,accent:c}))}/>)}</div></div>
     <div className="panel"><h3>TMDB connection</h3><p>Posters, cast, ratings and other information load automatically through the site's server. No personal API key is required.</p>
       <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><button className="btn alt" disabled={st.busy} onClick={()=>{refresh();say("Retrying missing titles")}}>Retry missing</button></div>
-      <p style={{marginTop:10}}>{st.busy?`Loading… ${st.done}/${st.total}`:st.err?"⚠ "+st.err:"Automatic loading enabled."} Ratings shown are TMDB ratings (not IMDb ratings).</p>
+      <p style={{marginTop:10}}>{st.busy?`Loading… ${st.done}/${st.total}`:st.err?"⚠ "+st.err:"Automatic loading enabled."} <a href="/api/health" target="_blank" rel="noopener" style={{color:"var(--red2)"}}>Server status</a>. Ratings shown are TMDB ratings (not IMDb ratings).</p>
       <h3 style={{marginTop:20}}>Credits</h3><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p><a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" style={{color:"var(--red2)"}}><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" style={{width:95,height:"auto"}}/></a></p></div>
     <div className="panel"><h3>Export / import</h3><p>Back up or move your watch history, ratings, notes, favorites and custom order.</p>
       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn" onClick={exp}>Export JSON</button><label className="btn alt" style={{cursor:"pointer"}}>Import JSON<input type="file" accept="application/json,.json" hidden onChange={imp}/></label></div></div>

@@ -56,7 +56,7 @@ async function api(request, env, path) {
     const token = cookieValue(request,COOKIE); if(token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha256(token)).run();
     return json({ok:true},200,{"set-cookie":cookie("",0)});
   }
-  if (path === "/api/me" && request.method === "GET") { const user=await currentUser(request,env); return user?json({user}):json({error:"Not signed in"},401); }
+  if (path === "/api/me" && request.method === "GET") { const user=await currentUser(request,env); return json({user:user||null}); }
   if (path === "/api/data" && (request.method === "GET" || request.method === "PUT")) {
     const user=await currentUser(request,env); if(!user)return json({error:"Please log in."},401);
     if(request.method === "GET") { const row=await env.DB.prepare("SELECT data_json FROM user_data WHERE user_id=?").bind(user.id).first(); const d=row?JSON.parse(row.data_json):{}; return json(d); }
@@ -68,10 +68,30 @@ async function api(request, env, path) {
   }
   return json({error:"Not found"},404);
 }
+// Accepts a v3 API key (32 hex chars) or a v4 Read Access Token (JWT); strips whitespace/quotes pasted by mistake.
+function tmdbSecret(env) { return typeof env.TMDB_API_KEY === "string" ? env.TMDB_API_KEY.trim().replace(/^["']|["']$/g, "").trim() : ""; }
+function isV4Token(v) { return /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(v); }
+// Public diagnostics: reports whether things are configured. Never returns the key itself.
+async function health(env) {
+  const secret = tmdbSecret(env);
+  const out = { worker: "marvel-watchlist/2", d1Bound: !!env.DB, tmdbSecretPresent: !!secret, tmdbSecretType: !secret ? null : isV4Token(secret) ? "v4-token" : /^[a-f0-9]{32}$/i.test(secret) ? "v3-key" : "unrecognised-format", tmdbUpstreamStatus: null };
+  if (secret) {
+    try {
+      const u = new URL("https://api.themoviedb.org/3/configuration"), h = { Accept: "application/json" };
+      if (isV4Token(secret)) h.Authorization = "Bearer " + secret; else u.searchParams.set("api_key", secret);
+      out.tmdbUpstreamStatus = (await fetch(u.toString(), { headers: h, redirect: "error" })).status;
+    } catch (_) { out.tmdbUpstreamStatus = "unreachable"; }
+  }
+  out.ok = out.d1Bound && out.tmdbUpstreamStatus === 200;
+  return json(out, 200);
+}
+const PRIVATE_FILES = new Set(["/wrangler.toml", "/schema.sql", "/readme_en.txt", "/_worker.js"]);
 // Public, read-only TMDB proxy. The v3 key is never sent to the browser.
 async function handleTMDB(request, env, ctx) {
   if (request.method !== "GET") return json({error:"Method not allowed."},405,{Allow:"GET"});
   const url = new URL(request.url);
+  const site = request.headers.get("Sec-Fetch-Site"), origin = request.headers.get("Origin");
+  if (site === "cross-site" || (origin && origin !== url.origin)) return json({error:"Cross-site use of this proxy is not allowed."},403);
   const path = url.searchParams.get("path") || "";
   let allowed;
   if (/^\/search\/(movie|tv|person)$/.test(path)) {
@@ -96,7 +116,7 @@ async function handleTMDB(request, env, ctx) {
     if ((key === "year" || key === "first_air_date_year") && !/^\d{4}$/.test(value)) return json({error:"Invalid year."},400);
     params.set(key,value);
   }
-  const secret = typeof env.TMDB_API_KEY === "string" ? env.TMDB_API_KEY.trim() : "";
+  const secret = tmdbSecret(env);
   if (!secret) return json({error:"TMDB_API_KEY is not configured in Cloudflare."},503);
   params.sort();
   // The cache key contains only public parameters, never the secret or cookies.
@@ -110,9 +130,10 @@ async function handleTMDB(request, env, ctx) {
   }
   const upstream = new URL("https://api.themoviedb.org/3"+path);
   upstream.search = params.toString();
-  upstream.searchParams.set("api_key",secret);
+  const headers = {Accept:"application/json"};
+  if (isV4Token(secret)) headers.Authorization = "Bearer " + secret; else upstream.searchParams.set("api_key",secret);
   let response;
-  try { response = await fetch(upstream.toString(),{headers:{Accept:"application/json"},redirect:"error"}); }
+  try { response = await fetch(upstream.toString(),{headers,redirect:"error",cf:{cacheTtl:43200,cacheEverything:true}}); }
   catch (_) { return json({error:"Could not reach TMDB."},502); }
   if (!response.ok) {
     const headers = {};
@@ -121,7 +142,7 @@ async function handleTMDB(request, env, ctx) {
     const message = response.status === 401 ? "TMDB authentication failed." : response.status === 429 ? "TMDB rate limit reached." : "TMDB request failed.";
     return json({error:message},response.status,headers);
   }
-  const result = new Response(response.body,{status:response.status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"}});
+  const result = new Response(response.body,{status:response.status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=43200","X-Content-Type-Options":"nosniff"}});
   if (cache && ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey,result.clone()).catch(()=>{}));
   return result;
 }
@@ -129,6 +150,8 @@ async function handleTMDB(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/health") { try { return await health(env); } catch (_) { return json({error:"Health check failed."},500); } }
+    if (PRIVATE_FILES.has(url.pathname.toLowerCase())) return new Response("Not found",{status:404});
     if (url.pathname === "/api/tmdb") {
       try { return await handleTMDB(request,env,ctx); } catch (_) { return json({error:"TMDB proxy error."},502); }
     }
