@@ -182,7 +182,7 @@ textarea{width:100%;min-height:90px;resize:vertical}
 <script type="text/babel">
 const { useState, useEffect, useMemo, useContext, createContext } = React;
 const S = createContext();
-const API = "https://api.themoviedb.org/3", IMG = "https://image.tmdb.org/t/p/";
+const API = "/api/tmdb?path=", IMG = "https://image.tmdb.org/t/p/";
 const ls = {
   get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
   set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
